@@ -3,140 +3,76 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-  <title>DIMOR ROASTER HMI</title>
+  <title>DIMOR ROASTER SCOOP HMI</title>
   <style>
     :root {
-      --bg: #0d1117;
-      --card: #161b22;
-      --border: #30363d;
+      --bg: #0b0f14;
+      --panel: #131922;
+      --panel-2: #1a222e;
+      --border: #2a3444;
       --text: #e6edf3;
-      --muted: #8b949e;
-      --accent: #f59e0b;
+      --muted: #8b9bb0;
+      --bt: #f59e0b;
+      --et: #38bdf8;
+      --ror: #a78bfa;
       --ok: #22c55e;
+      --danger: #ef4444;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      padding: 16px;
+      padding: 12px;
       background: var(--bg);
       color: var(--text);
-      font-family: system-ui, -apple-system, sans-serif;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
     }
-    .wrap { max-width: 720px; margin: 0 auto; display: grid; gap: 12px; }
+    .app { max-width: 1120px; margin: 0 auto; display: grid; gap: 12px; }
+    .topbar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px; background: var(--panel); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px 16px;
+    }
+    .brand h1 { margin: 0; font-size: 18px; letter-spacing: 0.4px; }
+    .brand small { color: var(--muted); font-size: 12px; }
+    .controls-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .pill {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      border: 1px solid var(--border); background: var(--panel-2); color: var(--muted);
+    }
+    .pill.ok { color: var(--ok); border-color: rgba(34,197,94,.45); }
+    .grid-main { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; }
+    @media (max-width: 860px) { .grid-main { grid-template-columns: 1fr; } }
     .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px;
     }
-    .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .status { font-size: 13px; color: var(--muted); }
-    .status.ok { color: var(--ok); }
-    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 12px; }
-    .metric { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
-    .metric small { color: var(--muted); display: block; }
-    .metric strong { font-size: 24px; color: var(--accent); }
-    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-    button {
-      border: 1px solid var(--border);
-      background: #21262d;
-      color: var(--text);
-      padding: 10px 14px;
-      border-radius: 8px;
+    .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .metrics { grid-template-columns: repeat(2, 1fr); } }
+    .metric {
+      background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 12px;
+    }
+    .metric small { color: var(--muted); font-size: 11px; display: block; }
+    .metric strong { font-size: 24px; display: block; margin-top: 2px; }
+    .c-bt { color: var(--bt); }
+    .c-et { color: var(--et); }
+    .c-ror { color: var(--ror); }
+    canvas {
+      width: 100%; height: 300px; display: block;
+      background: #090d12; border: 1px solid var(--border); border-radius: 10px;
+    }
+    .setpoint-row {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px;
+    }
+    .setpoint-row input {
+      width: 96px; padding: 9px 10px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--panel-2); color: var(--text);
       font-size: 14px;
+    }
+    .relays { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .relay-btn {
+      padding: 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--panel-2); color: var(--text); font-weight: 600; text-align: left;
       cursor: pointer;
     }
-    button.primary { background: var(--accent); color: #111; border-color: var(--accent); font-weight: 600; }
-    pre {
-      margin: 0;
-      font-size: 12px;
-      color: var(--muted);
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-  </style>
-</head>
-<body>
-  <div class="wrap">
-    <div class="card">
-      <div class="top">
-        <h2 style="margin:0;font-size:18px;">DIMOR ROASTER HMI</h2>
-        <span id="bleStatus" class="status">BLE: Terputus</span>
-      </div>
-      <div class="grid">
-        <div class="metric">
-          <small>Suhu Bean (BT)</small>
-          <strong id="tempBt">--.- °C</strong>
-        </div>
-        <div class="metric">
-          <small>Suhu Lingkungan (ET)</small>
-          <strong id="tempEt">--.- °C</strong>
-        </div>
-      </div>
-      <div class="actions">
-        <button id="btnConnect" class="primary" type="button">Hubungkan ESP32 (BLE)</button>
-        <button id="btnHeatToggle" type="button">Heater: OFF</button>
-        <button id="btnCoolToggle" type="button">Cooling: OFF</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <pre id="logBox">Siap memuat modul ./ble.js...</pre>
-    </div>
-  </div>
-
-  <script src="./ble.js"></script>
-  <script>
-    const logBox = document.getElementById('logBox');
-    const statusEl = document.getElementById('bleStatus');
-    let heaterOn = false;
-    let coolingOn = false;
-
-    function logMsg(msg) {
-      const time = new Date().toLocaleTimeString('id-ID');
-      logBox.textContent = `[${time}] ${msg}\n` + logBox.textContent;
-    }
-
-    document.getElementById('btnConnect').addEventListener('click', async () => {
-      logMsg('Mencoba menghubungkan ke ESP32 via BLE...');
-      try {
-        if (window.DimorBLE && typeof window.DimorBLE.connect === 'function') {
-          await window.DimorBLE.connect((payload) => {
-            if (payload && payload.bt !== undefined) {
-              document.getElementById('tempBt').textContent = `${payload.bt} °C`;
-            }
-            if (payload && payload.et !== undefined) {
-              document.getElementById('tempEt').textContent = `${payload.et} °C`;
-            }
-          });
-          statusEl.textContent = 'BLE: Terhubung';
-          statusEl.classList.add('ok');
-          logMsg('Terhubung ke ESP32.');
-        } else {
-          logMsg('ble.js termuat, tetapi fungsi window.DimorBLE.connect belum ada.');
-        }
-      } catch (err) {
-        logMsg('Gagal koneksi BLE: ' + (err && err.message ? err.message : err));
-      }
-    });
-
-    document.getElementById('btnHeatToggle').addEventListener('click', async (e) => {
-      heaterOn = !heaterOn;
-      e.target.textContent = `Heater: ${heaterOn ? 'ON' : 'OFF'}`;
-      if (window.DimorBLE && typeof window.DimorBLE.sendCommand === 'function') {
-        await window.DimorBLE.sendCommand(heaterOn ? 'HEAT_ON' : 'HEAT_OFF');
-      }
-      logMsg(`Perintah ${heaterOn ? 'HEAT_ON' : 'HEAT_OFF'} dikirim.`);
-    });
-
-    document.getElementById('btnCoolToggle').addEventListener('click', async (e) => {
-      coolingOn = !coolingOn;
-      e.target.textContent = `Cooling: ${coolingOn ? 'ON' : 'OFF'}`;
-      if (window.DimorBLE && typeof window.DimorBLE.sendCommand === 'function') {
-        await window.DimorBLE.sendCommand(coolingOn ? 'COOL_ON' : 'COOL_OFF');
-      }
-      logMsg(`Perintah ${coolingOn ? 'COOL_ON' : 'COOL_OFF'} dikirim.`);
-    });
-  </script>
-</body>
-</html>
+    .relay-btn.on { background: rgba(245,158,11,.
