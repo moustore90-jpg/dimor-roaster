@@ -2,7 +2,8 @@
 <html lang="id">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#070a0f" />
   <title>DIMOR ROASTER SCOOP — PRO HMI</title>
   <style>
     :root {
@@ -18,172 +19,179 @@
       --ok: #22c55e;
       --danger: #ef4444;
     }
-    * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
       margin: 0; padding: 0;
       width: 100%; height: 100%;
-      overflow: hidden; /* 1 layar penuh tanpa scroll */
+      overflow: hidden;
       background: var(--bg);
       color: var(--text);
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      touch-action: manipulation;
     }
     .cockpit {
+      position: fixed;
+      inset: 0;
       display: grid;
-      grid-template-rows: 46px 1fr 56px;
-      height: 100vh;
+      grid-template-rows: 38px minmax(0, 1fr) 44px;
       width: 100vw;
-      padding: 6px;
-      gap: 6px;
+      height: 100dvh;
+      height: 100vh;
+      padding: 4px;
+      gap: 4px;
+      background: var(--bg);
     }
 
     /* TOP BAR */
     .topbar {
+      position: relative; z-index: 20;
       display: flex; align-items: center; justify-content: space-between;
       background: var(--panel); border: 1px solid var(--border);
-      border-radius: 10px; padding: 0 12px; gap: 8px;
+      border-radius: 8px; padding: 0 8px; gap: 6px;
     }
-    .brand { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
-    .brand h1 { margin: 0; font-size: 14px; letter-spacing: 0.6px; }
+    .brand { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .brand h1 { margin: 0; font-size: 12px; letter-spacing: 0.4px; }
     .badge {
-      font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+      font-size: 9px; font-weight: 700; padding: 2px 6px; border-radius: 999px;
       background: var(--panel-2); border: 1px solid var(--border); color: var(--muted);
     }
     .badge.ok { color: var(--ok); border-color: rgba(34,197,94,.45); }
     .badge.auto { color: #fde047; border-color: rgba(234,179,8,.45); }
     .alert-inline {
-      flex: 1; text-align: center; font-size: 11px; font-weight: 600;
+      flex: 1; text-align: center; font-size: 10px; font-weight: 600;
       color: #fde047; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
-    .top-actions { display: flex; gap: 5px; }
+    .top-actions { display: flex; gap: 4px; }
 
     /* MAIN GRID */
     .main {
       display: grid;
-      grid-template-columns: 1fr 250px;
-      gap: 6px;
+      grid-template-columns: minmax(0, 1fr) 235px;
+      gap: 4px;
       min-height: 0;
+      overflow: hidden;
     }
-    @media (max-width: 780px) {
-      .main { grid-template-columns: 1fr 205px; }
+    @media (max-width: 740px) {
+      .main { grid-template-columns: minmax(0, 1fr) 205px; }
     }
 
-    /* LEFT: CHART + METRICS */
+    /* LEFT: METRICS + CHART */
     .stage {
       display: grid;
-      grid-template-rows: 62px 1fr;
-      gap: 6px;
+      grid-template-rows: 48px minmax(0, 1fr);
+      gap: 4px;
       min-height: 0;
+      overflow: hidden;
     }
     .metrics {
       display: grid;
       grid-template-columns: repeat(5, 1fr);
-      gap: 6px;
+      gap: 4px;
     }
     .m-card {
       background: var(--panel); border: 1px solid var(--border);
-      border-radius: 10px; padding: 6px 10px;
+      border-radius: 8px; padding: 3px 7px;
       display: flex; flex-direction: column; justify-content: center;
+      min-width: 0;
     }
-    .m-card small { font-size: 9px; color: var(--muted); letter-spacing: 0.4px; }
-    .m-card strong { font-size: 20px; line-height: 1.1; margin-top: 2px; }
+    .m-card small { font-size: 8px; color: var(--muted); white-space: nowrap; overflow: hidden; }
+    .m-card strong { font-size: 16px; line-height: 1.1; margin-top: 1px; white-space: nowrap; }
     .c-bt { color: var(--bt); }
     .c-et { color: var(--et); }
     .c-ror { color: var(--ror); }
     .c-ok { color: var(--ok); }
 
     .chart-wrap {
-      position: relative;
       background: var(--panel); border: 1px solid var(--border);
-      border-radius: 10px; padding: 6px;
+      border-radius: 8px; padding: 4px;
       min-height: 0; display: flex; flex-direction: column;
+      overflow: hidden;
     }
     canvas {
       width: 100%; height: 100%;
       flex: 1; min-height: 0;
       display: block; background: #06090e;
-      border-radius: 7px; border: 1px solid #182231;
+      border-radius: 6px; border: 1px solid #182231;
     }
     .phase-strip {
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px;
-      margin-top: 5px;
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+      margin-top: 4px; flex-shrink: 0;
     }
     .ph {
       background: var(--panel-2); border: 1px solid var(--border);
-      border-radius: 6px; padding: 3px 6px;
+      border-radius: 5px; padding: 2px 5px;
       display: flex; justify-content: space-between; align-items: center;
-      font-size: 10px; color: var(--muted);
+      font-size: 9px; color: var(--muted);
     }
     .ph.done { border-color: rgba(34,197,94,.5); color: #86efac; }
-    .ph strong { font-size: 10px; color: var(--text); }
+    .ph strong { font-size: 9px; color: var(--text); }
 
-    /* RIGHT: COMPACT SIDEBAR */
+    /* RIGHT SIDEBAR (COMPACT, ANTI-OVERFLOW) */
     .sidebar {
-      display: grid;
-      grid-template-rows: auto auto auto 1fr;
-      gap: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
       min-height: 0;
+      overflow-y: auto; /* aman di layar pendek tanpa menutupi dock */
+      -webkit-overflow-scrolling: touch;
+      position: relative;
+      z-index: 10;
     }
     .side-card {
       background: var(--panel); border: 1px solid var(--border);
-      border-radius: 10px; padding: 8px;
+      border-radius: 8px; padding: 5px 6px;
+      flex-shrink: 0;
     }
     .side-title {
-      font-size: 10px; font-weight: 700; color: var(--muted);
-      letter-spacing: 0.5px; margin-bottom: 6px;
+      font-size: 9px; font-weight: 700; color: var(--muted);
+      letter-spacing: 0.4px; margin-bottom: 4px;
       display: flex; justify-content: space-between; align-items: center;
     }
-    .relays {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 5px;
-    }
+    .relays { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
     .r-btn {
-      padding: 8px 6px; border-radius: 7px; border: 1px solid var(--border);
+      padding: 6px 4px; border-radius: 6px; border: 1px solid var(--border);
       background: var(--panel-2); color: var(--muted);
-      font-size: 11px; font-weight: 700; cursor: pointer; text-align: center;
+      font-size: 10px; font-weight: 700; cursor: pointer; text-align: center;
     }
-    .r-btn.on { background: rgba(245,158,11,.18); border-color: var(--bt); color: var(--bt); }
+    .r-btn.on { background: rgba(245,158,11,.2); border-color: var(--bt); color: var(--bt); }
 
-    .slider-row { margin-bottom: 6px; }
+    .slider-row { margin-bottom: 4px; }
     .slider-row:last-child { margin-bottom: 0; }
     .slider-lbl {
       display: flex; justify-content: space-between;
-      font-size: 10px; color: var(--muted); margin-bottom: 2px;
+      font-size: 9px; color: var(--muted); margin-bottom: 1px;
     }
     input[type="range"] { width: 100%; height: 14px; accent-color: var(--bt); margin: 0; }
 
-    .cfg-grid {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 5px;
-      font-size: 10px;
-    }
-    .cfg-item { display: flex; flex-direction: column; gap: 2px; }
-    .cfg-item label { color: var(--muted); font-size: 9px; }
+    .cfg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+    .cfg-item { display: flex; flex-direction: column; gap: 1px; }
+    .cfg-item label { color: var(--muted); font-size: 8px; }
     .cfg-item input, .cfg-item select {
-      width: 100%; padding: 4px 5px; border-radius: 6px;
+      width: 100%; padding: 3px 4px; border-radius: 5px;
       border: 1px solid var(--border); background: var(--panel-2);
-      color: var(--text); font-size: 11px;
-    }
-
-    .log-box {
-      font-size: 9.5px; color: var(--muted); line-height: 1.3;
-      overflow: hidden; white-space: pre-wrap; word-break: break-word;
-      height: 100%; margin: 0;
+      color: var(--text); font-size: 10px;
     }
 
     /* BOTTOM DOCK */
     .dock {
+      position: relative; z-index: 25;
       display: flex; align-items: center; justify-content: space-between;
       background: var(--panel); border: 1px solid var(--border);
-      border-radius: 10px; padding: 0 10px; gap: 8px;
+      border-radius: 8px; padding: 0 8px; gap: 6px;
     }
-    .dock-group { display: flex; align-items: center; gap: 6px; }
+    .dock-group { display: flex; align-items: center; gap: 5px; }
     button {
-      padding: 6px 10px; border-radius: 7px; border: 1px solid var(--border);
+      position: relative; z-index: 30;
+      pointer-events: auto;
+      padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border);
       background: var(--panel-2); color: var(--text);
-      font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap;
+      font-size: 10.5px; font-weight: 700; cursor: pointer; white-space: nowrap;
     }
+    button:active { opacity: 0.75; transform: scale(0.98); }
     button.primary { background: var(--bt); color: #111; border-color: var(--bt); }
     button.success { background: rgba(34,197,94,.2); border-color: var(--ok); color: #86efac; }
     button.danger { background: rgba(239,68,68,.2); border-color: var(--danger); color: #fca5a5; }
-    button.sm { padding: 4px 8px; font-size: 10px; }
+    button.sm { padding: 4px 7px; font-size: 9.5px; }
   </style>
 </head>
 <body>
@@ -193,7 +201,7 @@
       <div class="brand">
         <h1>DIMOR SCOOP PRO</h1>
         <span id="bleBadge" class="badge">BLE: OFF</span>
-        <span id="modeBadge" class="badge auto">FULL AUTO</span>
+        <span id="modeBadge" class="badge auto">AUTO</span>
       </div>
       <div id="alertInline" class="alert-inline">Siap — Hubungkan ESP32 atau tekan Demo Auto</div>
       <div class="top-actions">
@@ -212,11 +220,11 @@
           <div class="m-card"><small>ENV (ET)</small><strong id="valEt" class="c-et">--.-°</strong></div>
           <div class="m-card"><small>ROR (°/m)</small><strong id="valRor" class="c-ror">--.-</strong></div>
           <div class="m-card"><small>TIMER / DTR</small><strong id="valTimer">00:00</strong></div>
-          <div class="m-card"><small>STATUS AUTO</small><strong id="valAuto" class="c-ok" style="font-size:15px;">IDLE</strong></div>
+          <div class="m-card"><small>STATUS</small><strong id="valAuto" class="c-ok" style="font-size:13px;">IDLE</strong></div>
         </div>
 
         <div class="chart-wrap">
-          <canvas id="chart" width="900" height="320"></canvas>
+          <canvas id="chart" width="900" height="300"></canvas>
           <div class="phase-strip">
             <div id="phTP" class="ph"><span>TP</span><strong>--:--</strong></div>
             <div id="phDRY" class="ph"><span>DRY END</span><strong>--:--</strong></div>
@@ -253,7 +261,7 @@
         <div class="side-card">
           <div class="side-title">
             <span>AUTO PROFILE</span>
-            <label style="font-weight:600;color:var(--text);font-size:9px;"><input id="chkAutoDrop" type="checkbox" checked /> Auto Drop</label>
+            <label style="font-weight:600;color:var(--text);font-size:8px;"><input id="chkAutoDrop" type="checkbox" checked /> Auto Drop</label>
           </div>
           <div class="cfg-grid">
             <div class="cfg-item">
@@ -279,11 +287,6 @@
             </div>
           </div>
         </div>
-
-        <div class="side-card" style="display:flex;flex-direction:column;min-height:0;">
-          <div class="side-title"><span>EVENT LOG</span></div>
-          <pre id="logBox" class="log-box">Memuat ./ble.js...</pre>
-        </div>
       </div>
     </div>
 
@@ -307,7 +310,6 @@
       var STORE = 'dimor_pro_profiles_v1';
       var bleBadge = document.getElementById('bleBadge');
       var alertInline = document.getElementById('alertInline');
-      var logBox = document.getElementById('logBox');
       var canvas = document.getElementById('chart');
       var ctx = canvas && canvas.getContext ? canvas.getContext('2d') : null;
 
@@ -325,16 +327,9 @@
       var minBt = null;
       var phases = { TP: null, DRY: null, MAILLARD: null, FC: null };
 
-      function log(msg) {
-        var t = new Date().toLocaleTimeString('id-ID');
-        var lines = (('[' + t + '] ' + msg + '\n') + logBox.textContent).split('\n').slice(0, 6);
-        logBox.textContent = lines.join('\n');
-      }
-
       function alertUser(msg) {
-        alertInline.textContent = msg;
-        log(msg);
-        try { if (navigator.vibrate) navigator.vibrate([120, 60, 120]); } catch (e) {}
+        if (alertInline) alertInline.textContent = msg;
+        try { if (navigator.vibrate) navigator.vibrate([100, 50, 100]); } catch (e) {}
       }
 
       function pad2(n) { return (n < 10 ? '0' : '') + n; }
@@ -342,11 +337,10 @@
       function last(a) { return a.length ? a[a.length - 1] : undefined; }
 
       function sendCmd(cmd) {
-        log('CMD -> ' + cmd);
         if (window.DimorBLE && typeof window.DimorBLE.sendCommand === 'function') {
           Promise.resolve()
             .then(function () { return window.DimorBLE.sendCommand(cmd); })
-            .catch(function (e) { log('BLE err: ' + (e && e.message ? e.message : e)); });
+            .catch(function (e) { alertUser('BLE err: ' + (e && e.message ? e.message : e)); });
         }
       }
 
@@ -359,7 +353,8 @@
           if (relays[k]) { btns[i].classList.add('on'); count++; }
           else { btns[i].classList.remove('on'); }
         }
-        document.getElementById('relayMini').textContent = count + ' ON';
+        var mini = document.getElementById('relayMini');
+        if (mini) mini.textContent = count + ' ON';
         sendCmd(key + '_' + (relays[key] ? 'ON' : 'OFF'));
       }
 
@@ -397,8 +392,10 @@
         var ids = ['phTP', 'phDRY', 'phMAILLARD', 'phFC'];
         for (var i = 0; i < ids.length; i++) {
           var el = document.getElementById(ids[i]);
-          el.className = 'ph';
-          el.querySelector('strong').textContent = '--:--';
+          if (el) {
+            el.className = 'ph';
+            el.querySelector('strong').textContent = '--:--';
+          }
         }
       }
 
@@ -406,8 +403,10 @@
         if (phases[k]) return;
         phases[k] = fmt(sec);
         var el = document.getElementById(elId);
-        el.className = 'ph done';
-        el.querySelector('strong').textContent = phases[k];
+        if (el) {
+          el.className = 'ph done';
+          el.querySelector('strong').textContent = phases[k];
+        }
         if (k === 'FC') fcSec = sec;
         alertUser(label + ' @ ' + phases[k]);
       }
@@ -509,4 +508,102 @@
         simTimer = setInterval(function () {
           sec++;
           tBt += (relays.HEAT ? 1.3 : -0.9) + (Math.random() - 0.4) * 0.25;
-      
+          tEt += (relays.HEAT ? 1.2 : -1.0) + (Math.random() - 0.4) * 0.25;
+          onData({ bt: tBt, et: tEt });
+        }, 700);
+      });
+
+      document.getElementById('btnConnect').addEventListener('click', function () {
+        if (!window.DimorBLE || typeof window.DimorBLE.connect !== 'function') {
+          alertUser('window.DimorBLE tidak ditemukan');
+          return;
+        }
+        alertUser('Memindai ESP32...');
+        Promise.resolve()
+          .then(function () { return window.DimorBLE.connect(onData); })
+          .then(function () {
+            bleBadge.textContent = 'BLE: ON';
+            bleBadge.className = 'badge ok';
+            alertUser('Terhubung ke ESP32');
+          })
+          .catch(function (e) { alertUser('BLE gagal: ' + (e && e.message ? e.message : e)); });
+      });
+
+      document.getElementById('btnDisconnect').addEventListener('click', function () {
+        if (window.DimorBLE && typeof window.DimorBLE.disconnect === 'function') {
+          window.DimorBLE.disconnect();
+        }
+        bleBadge.textContent = 'BLE: OFF';
+        bleBadge.className = 'badge';
+        alertUser('BLE terputus');
+      });
+
+      var rBtns = document.querySelectorAll('.r-btn');
+      for (var i = 0; i < rBtns.length; i++) {
+        (function (btn) {
+          btn.addEventListener('click', function () {
+            var k = btn.getAttribute('data-relay');
+            setRelay(k, !relays[k]);
+          });
+        })(rBtns[i]);
+      }
+
+      document.getElementById('rngGas').addEventListener('input', function () {
+        document.getElementById('lblGas').textContent = this.value + '%';
+        sendCmd('SET_GAS:' + this.value);
+      });
+      document.getElementById('rngAir').addEventListener('input', function () {
+        document.getElementById('lblAir').textContent = this.value + '%';
+        sendCmd('SET_AIR:' + this.value);
+      });
+
+      function loadProfiles() {
+        try { return JSON.parse(localStorage.getItem(STORE) || '[]'); } catch (e) { return []; }
+      }
+      function renderProfiles() {
+        var sel = document.getElementById('selProfile');
+        if (!sel) return;
+        var list = loadProfiles();
+        sel.innerHTML = '<option value="">--</option>';
+        for (var i = 0; i < list.length; i++) {
+          var o = document.createElement('option');
+          o.value = String(i);
+          o.textContent = list[i].drop + '°C (' + list[i].dur + ')';
+          sel.appendChild(o);
+        }
+      }
+      document.getElementById('selProfile').addEventListener('change', function () {
+        var list = loadProfiles();
+        var idx = Number(this.value);
+        if (!isNaN(idx) && list[idx]) {
+          document.getElementById('inpDrop').value = list[idx].drop;
+          alertUser('Profil dimuat: Drop ' + list[idx].drop + '°C');
+        }
+      });
+      document.getElementById('btnSave').addEventListener('click', function () {
+        var list = loadProfiles();
+        list.unshift({ drop: Number(document.getElementById('inpDrop').value || 206), dur: fmt(sec) });
+        localStorage.setItem(STORE, JSON.stringify(list.slice(0, 15)));
+        renderProfiles();
+        alertUser('Profil tersimpan');
+      });
+      document.getElementById('btnCsv').addEventListener('click', function () {
+        var rows = ['idx,time,bt,et,ror'];
+        for (var i = 0; i < hist.bt.length; i++) {
+          rows.push([i, hist.t[i], hist.bt[i].toFixed(1), hist.et[i].toFixed(1), hist.ror[i].toFixed(1)].join(','));
+        }
+        var blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url; a.download = 'dimor-roast-' + Date.now() + '.csv';
+        a.click(); URL.revokeObjectURL(url);
+        alertUser('CSV diekspor');
+      });
+
+      renderProfiles();
+      draw();
+      alertUser(window.DimorBLE ? 'Siap — Hubungkan ESP32 atau tekan Demo Auto' : 'Mode lokal — tekan Demo Auto untuk uji');
+    })();
+  </script>
+</body>
+</html>
