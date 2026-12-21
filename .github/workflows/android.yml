@@ -19,8 +19,8 @@ jobs:
           java-version: 21
       - uses: android-actions/setup-android@v4
       - run: npm ci || npm install
-      - run: npm run build
-      - run: npx cap copy android
+        
+      - run: npx cap sync android
       - name: Assemble Debug APK
         working-directory: android
         run: chmod +x gradlew && ./gradlew assembleDebug
