@@ -3,153 +3,300 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-  <title>DIMOR ROASTER SCOOP HMI</title>
+  <title>DIMOR ROASTER SCOOP — PRO HMI</title>
   <style>
     :root {
-      --bg: #0b0f14;
-      --panel: #131922;
-      --panel-2: #1a222e;
-      --border: #2a3444;
-      --text: #e6edf3;
-      --muted: #8b9bb0;
+      --bg: #070a0f;
+      --panel: #101620;
+      --panel-2: #161f2c;
+      --border: #222e40;
+      --text: #eef3f8;
+      --muted: #7f92ad;
       --bt: #f59e0b;
       --et: #38bdf8;
       --ror: #a78bfa;
       --ok: #22c55e;
       --danger: #ef4444;
     }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      padding: 12px;
+    * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      width: 100%; height: 100%;
+      overflow: hidden; /* 1 layar penuh tanpa scroll */
       background: var(--bg);
       color: var(--text);
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
     }
-    .app { max-width: 1120px; margin: 0 auto; display: grid; gap: 12px; }
+    .cockpit {
+      display: grid;
+      grid-template-rows: 46px 1fr 56px;
+      height: 100vh;
+      width: 100vw;
+      padding: 6px;
+      gap: 6px;
+    }
+
+    /* TOP BAR */
     .topbar {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-      gap: 10px; background: var(--panel); border: 1px solid var(--border);
-      border-radius: 12px; padding: 12px 16px;
-    }
-    .brand h1 { margin: 0; font-size: 18px; letter-spacing: 0.4px; }
-    .brand small { color: var(--muted); font-size: 12px; }
-    .controls-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-    .pill {
-      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
-      border: 1px solid var(--border); background: var(--panel-2); color: var(--muted);
-    }
-    .pill.ok { color: var(--ok); border-color: rgba(34,197,94,.45); }
-    .grid-main { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; }
-    @media (max-width: 860px) { .grid-main { grid-template-columns: 1fr; } }
-    .card {
+      display: flex; align-items: center; justify-content: space-between;
       background: var(--panel); border: 1px solid var(--border);
-      border-radius: 12px; padding: 14px;
+      border-radius: 10px; padding: 0 12px; gap: 8px;
     }
-    .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
-    @media (max-width: 640px) { .metrics { grid-template-columns: repeat(2, 1fr); } }
-    .metric {
-      background: var(--panel-2); border: 1px solid var(--border);
-      border-radius: 10px; padding: 10px 12px;
+    .brand { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+    .brand h1 { margin: 0; font-size: 14px; letter-spacing: 0.6px; }
+    .badge {
+      font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+      background: var(--panel-2); border: 1px solid var(--border); color: var(--muted);
     }
-    .metric small { color: var(--muted); font-size: 11px; display: block; }
-    .metric strong { font-size: 24px; display: block; margin-top: 2px; }
+    .badge.ok { color: var(--ok); border-color: rgba(34,197,94,.45); }
+    .badge.auto { color: #fde047; border-color: rgba(234,179,8,.45); }
+    .alert-inline {
+      flex: 1; text-align: center; font-size: 11px; font-weight: 600;
+      color: #fde047; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .top-actions { display: flex; gap: 5px; }
+
+    /* MAIN GRID */
+    .main {
+      display: grid;
+      grid-template-columns: 1fr 250px;
+      gap: 6px;
+      min-height: 0;
+    }
+    @media (max-width: 780px) {
+      .main { grid-template-columns: 1fr 205px; }
+    }
+
+    /* LEFT: CHART + METRICS */
+    .stage {
+      display: grid;
+      grid-template-rows: 62px 1fr;
+      gap: 6px;
+      min-height: 0;
+    }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+    .m-card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 10px; padding: 6px 10px;
+      display: flex; flex-direction: column; justify-content: center;
+    }
+    .m-card small { font-size: 9px; color: var(--muted); letter-spacing: 0.4px; }
+    .m-card strong { font-size: 20px; line-height: 1.1; margin-top: 2px; }
     .c-bt { color: var(--bt); }
     .c-et { color: var(--et); }
     .c-ror { color: var(--ror); }
+    .c-ok { color: var(--ok); }
+
+    .chart-wrap {
+      position: relative;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 10px; padding: 6px;
+      min-height: 0; display: flex; flex-direction: column;
+    }
     canvas {
-      width: 100%; height: 300px; display: block;
-      background: #090d12; border: 1px solid var(--border); border-radius: 10px;
+      width: 100%; height: 100%;
+      flex: 1; min-height: 0;
+      display: block; background: #06090e;
+      border-radius: 7px; border: 1px solid #182231;
     }
-    .setpoint-row {
-      display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px;
+    .phase-strip {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px;
+      margin-top: 5px;
     }
-    .setpoint-row input {
-      width: 96px; padding: 9px 10px; border-radius: 8px;
-      border: 1px solid var(--border); background: var(--panel-2); color: var(--text);
-      font-size: 14px;
+    .ph {
+      background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 6px; padding: 3px 6px;
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 10px; color: var(--muted);
     }
-    .relays { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-    .relay-btn {
-      padding: 12px; border-radius: 10px; border: 1px solid var(--border);
-      background: var(--panel-2); color: var(--text); font-weight: 600; text-align: left;
-      cursor: pointer;
+    .ph.done { border-color: rgba(34,197,94,.5); color: #86efac; }
+    .ph strong { font-size: 10px; color: var(--text); }
+
+    /* RIGHT: COMPACT SIDEBAR */
+    .sidebar {
+      display: grid;
+      grid-template-rows: auto auto auto 1fr;
+      gap: 6px;
+      min-height: 0;
     }
-    .relay-btn.on { background: rgba(245,158,11,.18); border-color: var(--bt); color: var(--bt); }
+    .side-card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 10px; padding: 8px;
+    }
+    .side-title {
+      font-size: 10px; font-weight: 700; color: var(--muted);
+      letter-spacing: 0.5px; margin-bottom: 6px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .relays {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 5px;
+    }
+    .r-btn {
+      padding: 8px 6px; border-radius: 7px; border: 1px solid var(--border);
+      background: var(--panel-2); color: var(--muted);
+      font-size: 11px; font-weight: 700; cursor: pointer; text-align: center;
+    }
+    .r-btn.on { background: rgba(245,158,11,.18); border-color: var(--bt); color: var(--bt); }
+
+    .slider-row { margin-bottom: 6px; }
+    .slider-row:last-child { margin-bottom: 0; }
+    .slider-lbl {
+      display: flex; justify-content: space-between;
+      font-size: 10px; color: var(--muted); margin-bottom: 2px;
+    }
+    input[type="range"] { width: 100%; height: 14px; accent-color: var(--bt); margin: 0; }
+
+    .cfg-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 5px;
+      font-size: 10px;
+    }
+    .cfg-item { display: flex; flex-direction: column; gap: 2px; }
+    .cfg-item label { color: var(--muted); font-size: 9px; }
+    .cfg-item input, .cfg-item select {
+      width: 100%; padding: 4px 5px; border-radius: 6px;
+      border: 1px solid var(--border); background: var(--panel-2);
+      color: var(--text); font-size: 11px;
+    }
+
+    .log-box {
+      font-size: 9.5px; color: var(--muted); line-height: 1.3;
+      overflow: hidden; white-space: pre-wrap; word-break: break-word;
+      height: 100%; margin: 0;
+    }
+
+    /* BOTTOM DOCK */
+    .dock {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 10px; padding: 0 10px; gap: 8px;
+    }
+    .dock-group { display: flex; align-items: center; gap: 6px; }
     button {
-      padding: 9px 13px; border-radius: 8px; border: 1px solid var(--border);
-      background: var(--panel-2); color: var(--text); font-size: 13px; font-weight: 600;
-      cursor: pointer;
+      padding: 6px 10px; border-radius: 7px; border: 1px solid var(--border);
+      background: var(--panel-2); color: var(--text);
+      font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap;
     }
     button.primary { background: var(--bt); color: #111; border-color: var(--bt); }
-    button.danger { background: rgba(239,68,68,.18); border-color: var(--danger); color: #fca5a5; }
-    .side-stack { display: grid; gap: 12px; }
-    .legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); margin-top: 8px; }
-    .legend span::before { content: "● "; }
-    .legend .l-bt::before { color: var(--bt); }
-    .legend .l-et::before { color: var(--et); }
-    .legend .l-ror::before { color: var(--ror); }
-    pre {
-      margin: 0; max-height: 200px; overflow: auto; font-size: 11px;
-      color: var(--muted); white-space: pre-wrap; word-break: break-word;
-    }
+    button.success { background: rgba(34,197,94,.2); border-color: var(--ok); color: #86efac; }
+    button.danger { background: rgba(239,68,68,.2); border-color: var(--danger); color: #fca5a5; }
+    button.sm { padding: 4px 8px; font-size: 10px; }
   </style>
 </head>
 <body>
-  <div class="app">
+  <div class="cockpit">
+    <!-- TOP BAR -->
     <div class="topbar">
       <div class="brand">
-        <h1>DIMOR ROASTER SCOOP HMI</h1>
-        <small>Capacitor Android BLE Monitor &amp; Relay Control</small>
+        <h1>DIMOR SCOOP PRO</h1>
+        <span id="bleBadge" class="badge">BLE: OFF</span>
+        <span id="modeBadge" class="badge auto">FULL AUTO</span>
       </div>
-      <div class="controls-top">
-        <span id="bleStatus" class="pill">BLE: Terputus</span>
-        <button id="btnConnect" class="primary" type="button">Hubungkan ESP32</button>
-        <button id="btnDisconnect" type="button">Putus</button>
-        <button id="btnSim" type="button">Demo Kurva</button>
+      <div id="alertInline" class="alert-inline">Siap — Hubungkan ESP32 atau tekan Demo Auto</div>
+      <div class="top-actions">
+        <button id="btnConnect" class="primary sm" type="button">Hubungkan</button>
+        <button id="btnDisconnect" class="sm" type="button">Putus</button>
+        <button id="btnSim" class="sm" type="button">Demo Auto</button>
       </div>
     </div>
 
-    <div class="grid-main">
-      <div class="card">
+    <!-- MAIN WORKSPACE -->
+    <div class="main">
+      <!-- LEFT -->
+      <div class="stage">
         <div class="metrics">
-          <div class="metric"><small>BEAN TEMP (BT)</small><strong id="valBt" class="c-bt">--.- °C</strong></div>
-          <div class="metric"><small>ENV TEMP (ET)</small><strong id="valEt" class="c-et">--.- °C</strong></div>
-          <div class="metric"><small>ROR (°C/m)</small><strong id="valRor" class="c-ror">--.-</strong></div>
-          <div class="metric"><small>TIMER</small><strong id="valTimer">00:00</strong></div>
+          <div class="m-card"><small>BEAN (BT)</small><strong id="valBt" class="c-bt">--.-°</strong></div>
+          <div class="m-card"><small>ENV (ET)</small><strong id="valEt" class="c-et">--.-°</strong></div>
+          <div class="m-card"><small>ROR (°/m)</small><strong id="valRor" class="c-ror">--.-</strong></div>
+          <div class="m-card"><small>TIMER / DTR</small><strong id="valTimer">00:00</strong></div>
+          <div class="m-card"><small>STATUS AUTO</small><strong id="valAuto" class="c-ok" style="font-size:15px;">IDLE</strong></div>
         </div>
 
-        <canvas id="chart" width="900" height="340"></canvas>
-        <div class="legend">
-          <span class="l-bt">Bean (BT)</span>
-          <span class="l-et">Env (ET)</span>
-          <span class="l-ror">RoR</span>
-        </div>
-
-        <div class="setpoint-row">
-          <button id="btnStartRoast" class="primary" type="button">Mulai Roast</button>
-          <button id="btnDropRoast" class="danger" type="button">Drop / Reset</button>
-          <label for="spInput" style="font-size:13px;color:var(--muted);">Setpoint °C:</label>
-          <input id="spInput" type="number" value="205" min="50" max="260" />
-          <button id="btnSetSp" type="button">Kirim SP</button>
+        <div class="chart-wrap">
+          <canvas id="chart" width="900" height="320"></canvas>
+          <div class="phase-strip">
+            <div id="phTP" class="ph"><span>TP</span><strong>--:--</strong></div>
+            <div id="phDRY" class="ph"><span>DRY END</span><strong>--:--</strong></div>
+            <div id="phMAILLARD" class="ph"><span>MAILLARD</span><strong>--:--</strong></div>
+            <div id="phFC" class="ph"><span>1ST CRACK</span><strong>--:--</strong></div>
+          </div>
         </div>
       </div>
 
-      <div class="side-stack">
-        <div class="card">
-          <h3 style="margin:0 0 10px;font-size:15px;">4-Channel Relay</h3>
+      <!-- RIGHT SIDEBAR -->
+      <div class="sidebar">
+        <div class="side-card">
+          <div class="side-title"><span>4-CHANNEL RELAY</span><span id="relayMini" style="color:var(--bt);">0 ON</span></div>
           <div class="relays">
-            <button class="relay-btn" data-relay="HEAT" type="button">Heater: OFF</button>
-            <button class="relay-btn" data-relay="COOL" type="button">Cooling: OFF</button>
-            <button class="relay-btn" data-relay="DRUM" type="button">Drum: OFF</button>
-            <button class="relay-btn" data-relay="EXHAUST" type="button">Exhaust: OFF</button>
+            <button class="r-btn" data-relay="HEAT" type="button">BURNER</button>
+            <button class="r-btn" data-relay="COOL" type="button">COOLING</button>
+            <button class="r-btn" data-relay="DRUM" type="button">DRUM</button>
+            <button class="r-btn" data-relay="EXHAUST" type="button">EXHAUST</button>
           </div>
         </div>
 
-        <div class="card">
-          <h3 style="margin:0 0 8px;font-size:15px;">Log BLE &amp; Sistem</h3>
-          <pre id="logBox">Memuat ./ble.js...</pre>
+        <div class="side-card">
+          <div class="side-title"><span>POWER &amp; AIRFLOW</span></div>
+          <div class="slider-row">
+            <div class="slider-lbl"><span>Burner Power</span><strong id="lblGas">75%</strong></div>
+            <input id="rngGas" type="range" min="0" max="100" value="75" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-lbl"><span>Airflow / Exhaust</span><strong id="lblAir">50%</strong></div>
+            <input id="rngAir" type="range" min="0" max="100" value="50" />
+          </div>
         </div>
+
+        <div class="side-card">
+          <div class="side-title">
+            <span>AUTO PROFILE</span>
+            <label style="font-weight:600;color:var(--text);font-size:9px;"><input id="chkAutoDrop" type="checkbox" checked /> Auto Drop</label>
+          </div>
+          <div class="cfg-grid">
+            <div class="cfg-item">
+              <label>Siklus Charge</label>
+              <select id="selCycles">
+                <option value="1">1x</option>
+                <option value="2">2x</option>
+                <option value="3" selected>3x</option>
+                <option value="4">4x</option>
+              </select>
+            </div>
+            <div class="cfg-item">
+              <label>Charge (°C)</label>
+              <input id="inpCharge" type="number" value="195" min="100" max="240" />
+            </div>
+            <div class="cfg-item">
+              <label>Auto Drop (°C)</label>
+              <input id="inpDrop" type="number" value="206" min="150" max="245" />
+            </div>
+            <div class="cfg-item">
+              <label>Profil</label>
+              <select id="selProfile"></select>
+            </div>
+          </div>
+        </div>
+
+        <div class="side-card" style="display:flex;flex-direction:column;min-height:0;">
+          <div class="side-title"><span>EVENT LOG</span></div>
+          <pre id="logBox" class="log-box">Memuat ./ble.js...</pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOTTOM DOCK -->
+    <div class="dock">
+      <div class="dock-group">
+        <button id="btnAutoCharge" class="success" type="button">Auto Charge</button>
+        <button id="btnStartRoast" class="primary" type="button">Mulai Roast</button>
+        <button id="btnDrop" class="danger" type="button">Drop &amp; Off Burner</button>
+      </div>
+      <div class="dock-group">
+        <button id="btnSave" type="button">Simpan Profil</button>
+        <button id="btnCsv" type="button">Export CSV</button>
       </div>
     </div>
   </div>
@@ -157,225 +304,209 @@
   <script src="./ble.js"></script>
   <script>
     (function () {
+      var STORE = 'dimor_pro_profiles_v1';
+      var bleBadge = document.getElementById('bleBadge');
+      var alertInline = document.getElementById('alertInline');
       var logBox = document.getElementById('logBox');
-      var statusEl = document.getElementById('bleStatus');
       var canvas = document.getElementById('chart');
       var ctx = canvas && canvas.getContext ? canvas.getContext('2d') : null;
 
-      var history = { bt: [], et: [], ror: [] };
-      var relayState = { HEAT: false, COOL: false, DRUM: false, EXHAUST: false };
-      var roastRunning = false;
-      var seconds = 0;
+      var hist = { bt: [], et: [], ror: [], t: [] };
+      var relays = { HEAT: false, COOL: false, DRUM: false, EXHAUST: false };
+      var running = false;
+      var dropped = false;
+      var sec = 0;
+      var fcSec = null;
       var simTimer = null;
+      var preTimer = null;
+      var preCycle = 0;
+      var preTotal = 3;
+      var preLeft = 0;
+      var minBt = null;
+      var phases = { TP: null, DRY: null, MAILLARD: null, FC: null };
 
-      function logMsg(msg) {
-        if (!logBox) return;
+      function log(msg) {
         var t = new Date().toLocaleTimeString('id-ID');
-        logBox.textContent = '[' + t + '] ' + msg + '\n' + logBox.textContent;
+        var lines = (('[' + t + '] ' + msg + '\n') + logBox.textContent).split('\n').slice(0, 6);
+        logBox.textContent = lines.join('\n');
       }
 
-      function lastVal(arr) {
-        return arr.length ? arr[arr.length - 1] : undefined;
+      function alertUser(msg) {
+        alertInline.textContent = msg;
+        log(msg);
+        try { if (navigator.vibrate) navigator.vibrate([120, 60, 120]); } catch (e) {}
       }
 
-      function pad2(n) {
-        return (n < 10 ? '0' : '') + n;
+      function pad2(n) { return (n < 10 ? '0' : '') + n; }
+      function fmt(s) { return pad2(Math.floor(s / 60)) + ':' + pad2(s % 60); }
+      function last(a) { return a.length ? a[a.length - 1] : undefined; }
+
+      function sendCmd(cmd) {
+        log('CMD -> ' + cmd);
+        if (window.DimorBLE && typeof window.DimorBLE.sendCommand === 'function') {
+          Promise.resolve()
+            .then(function () { return window.DimorBLE.sendCommand(cmd); })
+            .catch(function (e) { log('BLE err: ' + (e && e.message ? e.message : e)); });
+        }
       }
 
-      function formatTime(sec) {
-        return pad2(Math.floor(sec / 60)) + ':' + pad2(sec % 60);
+      function setRelay(key, on) {
+        relays[key] = !!on;
+        var count = 0;
+        var btns = document.querySelectorAll('.r-btn');
+        for (var i = 0; i < btns.length; i++) {
+          var k = btns[i].getAttribute('data-relay');
+          if (relays[k]) { btns[i].classList.add('on'); count++; }
+          else { btns[i].classList.remove('on'); }
+        }
+        document.getElementById('relayMini').textContent = count + ' ON';
+        sendCmd(key + '_' + (relays[key] ? 'ON' : 'OFF'));
       }
 
-      function drawChart() {
+      function draw() {
         if (!ctx || !canvas) return;
-        var w = canvas.width;
-        var h = canvas.height;
+        var w = canvas.width, h = canvas.height;
         ctx.clearRect(0, 0, w, h);
-
-        ctx.strokeStyle = '#1f2937';
+        ctx.strokeStyle = '#182231';
         ctx.lineWidth = 1;
         for (var i = 0; i <= 5; i++) {
           var y = (h / 5) * i;
-          ctx.beginPath();
-          ctx.moveTo(0, y);
-          ctx.lineTo(w, y);
-          ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
         }
-
-        function plot(arr, color, maxVal) {
+        function plot(arr, col, maxV) {
           if (arr.length < 2) return;
-          ctx.strokeStyle = color;
-          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 2.6;
           ctx.beginPath();
-          for (var idx = 0; idx < arr.length; idx++) {
-            var val = arr[idx];
-            var x = (idx / Math.max(arr.length - 1, 1)) * (w - 16) + 8;
-            var clamped = Math.max(0, Math.min(maxVal, val));
-            var py = h - 10 - (clamped / maxVal) * (h - 24);
-            if (idx === 0) ctx.moveTo(x, py);
-            else ctx.lineTo(x, py);
+          for (var j = 0; j < arr.length; j++) {
+            var x = (j / Math.max(arr.length - 1, 1)) * (w - 16) + 8;
+            var v = Math.max(0, Math.min(maxV, arr[j]));
+            var py = h - 10 - (v / maxV) * (h - 22);
+            if (j === 0) ctx.moveTo(x, py); else ctx.lineTo(x, py);
           }
           ctx.stroke();
         }
-
-        plot(history.et, '#38bdf8', 280);
-        plot(history.bt, '#f59e0b', 280);
-        plot(history.ror, '#a78bfa', 35);
+        plot(hist.et, '#38bdf8', 280);
+        plot(hist.bt, '#f59e0b', 280);
+        plot(hist.ror, '#a78bfa', 35);
       }
 
-      function applyTelemetry(payload) {
-        if (!payload) return;
-        var prevBt = lastVal(history.bt);
-        var prevEt = lastVal(history.et);
-        var bt = Number(payload.bt !== undefined ? payload.bt : (prevBt !== undefined ? prevBt : 0));
-        var et = Number(payload.et !== undefined ? payload.et : (prevEt !== undefined ? prevEt : 0));
-        var ror = payload.ror !== undefined
-          ? Number(payload.ror)
-          : (prevBt !== undefined && roastRunning ? (bt - prevBt) * 12 : 0);
-
-        var elBt = document.getElementById('valBt');
-        var elEt = document.getElementById('valEt');
-        var elRor = document.getElementById('valRor');
-        if (elBt) elBt.textContent = bt.toFixed(1) + ' °C';
-        if (elEt) elEt.textContent = et.toFixed(1) + ' °C';
-        if (elRor) elRor.textContent = ror.toFixed(1);
-
-        history.bt.push(bt);
-        history.et.push(et);
-        history.ror.push(ror);
-        if (history.bt.length > 120) {
-          history.bt.shift();
-          history.et.shift();
-          history.ror.shift();
+      function resetPhases() {
+        phases = { TP: null, DRY: null, MAILLARD: null, FC: null };
+        minBt = null; fcSec = null;
+        var ids = ['phTP', 'phDRY', 'phMAILLARD', 'phFC'];
+        for (var i = 0; i < ids.length; i++) {
+          var el = document.getElementById(ids[i]);
+          el.className = 'ph';
+          el.querySelector('strong').textContent = '--:--';
         }
-        drawChart();
       }
 
-      function sendCmd(cmd) {
-        logMsg('CMD -> ' + cmd);
-        if (!window.DimorBLE || typeof window.DimorBLE.sendCommand !== 'function') {
-          return Promise.resolve();
+      function mark(k, elId, label) {
+        if (phases[k]) return;
+        phases[k] = fmt(sec);
+        var el = document.getElementById(elId);
+        el.className = 'ph done';
+        el.querySelector('strong').textContent = phases[k];
+        if (k === 'FC') fcSec = sec;
+        alertUser(label + ' @ ' + phases[k]);
+      }
+
+      function triggerDrop(reason) {
+        if (dropped) return;
+        dropped = true; running = false;
+        setRelay('HEAT', false);
+        setRelay('COOL', true);
+        sendCmd('ROAST_DROP');
+        document.getElementById('valAuto').textContent = 'DROPPED';
+        alertUser(reason + ' — Burner OFF, Cooling ON');
+      }
+
+      function onData(p) {
+        if (!p) return;
+        var pBt = last(hist.bt);
+        var bt = Number(p.bt !== undefined ? p.bt : (pBt !== undefined ? pBt : 0));
+        var et = Number(p.et !== undefined ? p.et : (last(hist.et) !== undefined ? last(hist.et) : 0));
+        var ror = p.ror !== undefined ? Number(p.ror) : (pBt !== undefined && running ? (bt - pBt) * 12 : 0);
+
+        document.getElementById('valBt').textContent = bt.toFixed(1) + '°';
+        document.getElementById('valEt').textContent = et.toFixed(1) + '°';
+        document.getElementById('valRor').textContent = ror.toFixed(1);
+
+        var dtrTxt = '';
+        if (fcSec !== null && sec > fcSec) {
+          dtrTxt = ' | ' + (((sec - fcSec) / sec) * 100).toFixed(0) + '%';
         }
-        return Promise.resolve()
-          .then(function () { return window.DimorBLE.sendCommand(cmd); })
-          .catch(function (err) {
-            logMsg('Gagal kirim ' + cmd + ': ' + (err && err.message ? err.message : err));
-          });
-      }
+        document.getElementById('valTimer').textContent = fmt(sec) + dtrTxt;
 
-      var btnConnect = document.getElementById('btnConnect');
-      if (btnConnect) {
-        btnConnect.addEventListener('click', function () {
-          logMsg('Memulai koneksi BLE...');
-          if (!window.DimorBLE || typeof window.DimorBLE.connect !== 'function') {
-            logMsg('window.DimorBLE.connect tidak ditemukan di ble.js.');
-            return;
+        hist.bt.push(bt); hist.et.push(et); hist.ror.push(ror); hist.t.push(fmt(sec));
+        if (hist.bt.length > 160) { hist.bt.shift(); hist.et.shift(); hist.ror.shift(); hist.t.shift(); }
+        draw();
+
+        if (running && !dropped) {
+          if (minBt === null || bt < minBt) minBt = bt;
+          else if (bt - minBt >= 1.5 && sec >= 12) mark('TP', 'phTP', 'Turning Point');
+          if (bt >= 150) mark('DRY', 'phDRY', 'Dry End');
+          if (bt >= 165) mark('MAILLARD', 'phMAILLARD', 'Maillard');
+          if (bt >= 195) mark('FC', 'phFC', 'First Crack');
+
+          if (document.getElementById('chkAutoDrop').checked) {
+            var targetDrop = Number(document.getElementById('inpDrop').value || 206);
+            if (bt >= targetDrop) triggerDrop('AUTO DROP ' + bt.toFixed(1) + '°C');
           }
-          Promise.resolve()
-            .then(function () {
-              return window.DimorBLE.connect(function (payload) { applyTelemetry(payload); });
-            })
-            .then(function () {
-              if (statusEl) {
-                statusEl.textContent = 'BLE: Terhubung';
-                statusEl.classList.add('ok');
-              }
-            })
-            .catch(function (err) {
-              logMsg('Error BLE: ' + (err && err.message ? err.message : err));
-            });
-        });
+        }
       }
 
-      var btnDisconnect = document.getElementById('btnDisconnect');
-      if (btnDisconnect) {
-        btnDisconnect.addEventListener('click', function () {
-          var p = (window.DimorBLE && typeof window.DimorBLE.disconnect === 'function')
-            ? Promise.resolve().then(function () { return window.DimorBLE.disconnect(); })
-            : Promise.resolve();
-          p.then(function () {
-            if (statusEl) {
-              statusEl.textContent = 'BLE: Terputus';
-              statusEl.classList.remove('ok');
-            }
-            logMsg('Koneksi BLE diputus.');
-          });
-        });
+      function stopPre() {
+        if (preTimer) { clearInterval(preTimer); preTimer = null; }
       }
 
-      var btnSim = document.getElementById('btnSim');
-      if (btnSim) {
-        btnSim.addEventListener('click', function () {
-          if (simTimer) {
-            clearInterval(simTimer);
-            simTimer = null;
-            logMsg('Demo kurva dihentikan.');
-            return;
+      document.getElementById('btnAutoCharge').addEventListener('click', function () {
+        stopPre();
+        preTotal = Number(document.getElementById('selCycles').value || 3);
+        preCycle = 1; preLeft = 10;
+        setRelay('DRUM', true); setRelay('HEAT', true);
+        alertUser('Auto Charge 1/' + preTotal + ' dimulai');
+        preTimer = setInterval(function () {
+          document.getElementById('valAuto').textContent = 'PRE ' + preCycle + '/' + preTotal + ' (' + preLeft + 's)';
+          if (preLeft > 0) { preLeft--; return; }
+          if (preCycle < preTotal) {
+            preCycle++; preLeft = 10;
+            alertUser('Siklus Drum ' + preCycle + '/' + preTotal);
+          } else {
+            stopPre();
+            document.getElementById('valAuto').textContent = 'READY';
+            alertUser('Charge siap (~' + document.getElementById('inpCharge').value + '°C)');
           }
-          var tBt = 165, tEt = 190;
-          roastRunning = true;
-          logMsg('Demo kurva aktif (simulasi lokal).');
-          simTimer = setInterval(function () {
-            seconds += 1;
-            var elTimer = document.getElementById('valTimer');
-            if (elTimer) elTimer.textContent = formatTime(seconds);
-            tBt += (relayState.HEAT ? 0.65 : -0.35) + (Math.random() - 0.5) * 0.25;
-            tEt += (relayState.HEAT ? 0.8 : -0.45) + (Math.random() - 0.5) * 0.3;
-            applyTelemetry({ bt: tBt, et: tEt });
-          }, 1000);
-        });
-      }
+        }, 1000);
+      });
 
-      var btnStart = document.getElementById('btnStartRoast');
-      if (btnStart) {
-        btnStart.addEventListener('click', function () {
-          roastRunning = true;
-          sendCmd('ROAST_START');
-        });
-      }
+      document.getElementById('btnStartRoast').addEventListener('click', function () {
+        stopPre(); resetPhases();
+        running = true; dropped = false; sec = 0;
+        setRelay('COOL', false); setRelay('DRUM', true); setRelay('HEAT', true);
+        sendCmd('ROAST_START');
+        document.getElementById('valAuto').textContent = 'ROASTING';
+        alertUser('Roasting dimulai (Full Auto aktif)');
+      });
 
-      var btnDrop = document.getElementById('btnDropRoast');
-      if (btnDrop) {
-        btnDrop.addEventListener('click', function () {
-          roastRunning = false;
-          seconds = 0;
-          var elTimer = document.getElementById('valTimer');
-          if (elTimer) elTimer.textContent = '00:00';
-          sendCmd('ROAST_DROP');
-        });
-      }
+      document.getElementById('btnDrop').addEventListener('click', function () {
+        triggerDrop('Manual Drop');
+      });
 
-      var btnSetSp = document.getElementById('btnSetSp');
-      if (btnSetSp) {
-        btnSetSp.addEventListener('click', function () {
-          var spInput = document.getElementById('spInput');
-          var sp = spInput ? spInput.value : '205';
-          sendCmd('SET_SP:' + sp);
-        });
-      }
-
-      var relayButtons = document.querySelectorAll('.relay-btn');
-      for (var i = 0; i < relayButtons.length; i++) {
-        (function (btn) {
-          btn.addEventListener('click', function () {
-            var key = btn.getAttribute('data-relay');
-            relayState[key] = !relayState[key];
-            var labelMap = { HEAT: 'Heater', COOL: 'Cooling', DRUM: 'Drum', EXHAUST: 'Exhaust' };
-            btn.textContent = labelMap[key] + ': ' + (relayState[key] ? 'ON' : 'OFF');
-            if (relayState[key]) btn.classList.add('on');
-            else btn.classList.remove('on');
-            sendCmd(key + '_' + (relayState[key] ? 'ON' : 'OFF'));
-          });
-        })(relayButtons[i]);
-      }
-
-      try {
-        drawChart();
-      } catch (e) {
-        logMsg('Chart init error: ' + (e && e.message ? e.message : e));
-      }
-      logMsg(window.DimorBLE ? 'ble.js siap.' : 'Peringatan: window.DimorBLE belum termuat.');
-    })();
-  </script>
-</body>
-</html>
+      document.getElementById('btnSim').addEventListener('click', function () {
+        if (simTimer) {
+          clearInterval(simTimer); simTimer = null;
+          alertUser('Demo Auto dihentikan');
+          return;
+        }
+        resetPhases();
+        var tBt = 148, tEt = 186;
+        running = true; dropped = false; sec = 0;
+        setRelay('DRUM', true); setRelay('HEAT', true);
+        document.getElementById('valAuto').textContent = 'DEMO AUTO';
+        alertUser('Demo Auto berjalan...');
+        simTimer = setInterval(function () {
+          sec++;
+          tBt += (relays.HEAT ? 1.3 : -0.9) + (Math.random() - 0.4) * 0.25;
+      
