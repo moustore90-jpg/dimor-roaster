@@ -75,4 +75,307 @@
       background: var(--panel-2); color: var(--text); font-weight: 600; text-align: left;
       cursor: pointer;
     }
-    .relay-btn.on { background: rgba(245,158,11,.
+    .relay-btn.on { background: rgba(245,158,11,.18); border-color: var(--bt); color: var(--bt); }
+    button {
+      padding: 9px 13px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--panel-2); color: var(--text); font-size: 13px; font-weight: 600;
+      cursor: pointer;
+    }
+    button.primary { background: var(--bt); color: #111; border-color: var(--bt); }
+    button.danger { background: rgba(239,68,68,.18); border-color: var(--danger); color: #fca5a5; }
+    .side-stack { display: grid; gap: 12px; }
+    .legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); margin-top: 8px; }
+    .legend span::before { content: "● "; }
+    .legend .l-bt::before { color: var(--bt); }
+    .legend .l-et::before { color: var(--et); }
+    .legend .l-ror::before { color: var(--ror); }
+    pre {
+      margin: 0; max-height: 200px; overflow: auto; font-size: 11px;
+      color: var(--muted); white-space: pre-wrap; word-break: break-word;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="brand">
+        <h1>DIMOR ROASTER SCOOP HMI</h1>
+        <small>Capacitor Android BLE Monitor &amp; Relay Control</small>
+      </div>
+      <div class="controls-top">
+        <span id="bleStatus" class="pill">BLE: Terputus</span>
+        <button id="btnConnect" class="primary" type="button">Hubungkan ESP32</button>
+        <button id="btnDisconnect" type="button">Putus</button>
+        <button id="btnSim" type="button">Demo Kurva</button>
+      </div>
+    </div>
+
+    <div class="grid-main">
+      <div class="card">
+        <div class="metrics">
+          <div class="metric"><small>BEAN TEMP (BT)</small><strong id="valBt" class="c-bt">--.- °C</strong></div>
+          <div class="metric"><small>ENV TEMP (ET)</small><strong id="valEt" class="c-et">--.- °C</strong></div>
+          <div class="metric"><small>ROR (°C/m)</small><strong id="valRor" class="c-ror">--.-</strong></div>
+          <div class="metric"><small>TIMER</small><strong id="valTimer">00:00</strong></div>
+        </div>
+
+        <canvas id="chart" width="900" height="340"></canvas>
+        <div class="legend">
+          <span class="l-bt">Bean (BT)</span>
+          <span class="l-et">Env (ET)</span>
+          <span class="l-ror">RoR</span>
+        </div>
+
+        <div class="setpoint-row">
+          <button id="btnStartRoast" class="primary" type="button">Mulai Roast</button>
+          <button id="btnDropRoast" class="danger" type="button">Drop / Reset</button>
+          <label for="spInput" style="font-size:13px;color:var(--muted);">Setpoint °C:</label>
+          <input id="spInput" type="number" value="205" min="50" max="260" />
+          <button id="btnSetSp" type="button">Kirim SP</button>
+        </div>
+      </div>
+
+      <div class="side-stack">
+        <div class="card">
+          <h3 style="margin:0 0 10px;font-size:15px;">4-Channel Relay</h3>
+          <div class="relays">
+            <button class="relay-btn" data-relay="HEAT" type="button">Heater: OFF</button>
+            <button class="relay-btn" data-relay="COOL" type="button">Cooling: OFF</button>
+            <button class="relay-btn" data-relay="DRUM" type="button">Drum: OFF</button>
+            <button class="relay-btn" data-relay="EXHAUST" type="button">Exhaust: OFF</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin:0 0 8px;font-size:15px;">Log BLE &amp; Sistem</h3>
+          <pre id="logBox">Memuat ./ble.js...</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./ble.js"></script>
+  <script>
+    (function () {
+      var logBox = document.getElementById('logBox');
+      var statusEl = document.getElementById('bleStatus');
+      var canvas = document.getElementById('chart');
+      var ctx = canvas && canvas.getContext ? canvas.getContext('2d') : null;
+
+      var history = { bt: [], et: [], ror: [] };
+      var relayState = { HEAT: false, COOL: false, DRUM: false, EXHAUST: false };
+      var roastRunning = false;
+      var seconds = 0;
+      var simTimer = null;
+
+      function logMsg(msg) {
+        if (!logBox) return;
+        var t = new Date().toLocaleTimeString('id-ID');
+        logBox.textContent = '[' + t + '] ' + msg + '\n' + logBox.textContent;
+      }
+
+      function lastVal(arr) {
+        return arr.length ? arr[arr.length - 1] : undefined;
+      }
+
+      function pad2(n) {
+        return (n < 10 ? '0' : '') + n;
+      }
+
+      function formatTime(sec) {
+        return pad2(Math.floor(sec / 60)) + ':' + pad2(sec % 60);
+      }
+
+      function drawChart() {
+        if (!ctx || !canvas) return;
+        var w = canvas.width;
+        var h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+
+        ctx.strokeStyle = '#1f2937';
+        ctx.lineWidth = 1;
+        for (var i = 0; i <= 5; i++) {
+          var y = (h / 5) * i;
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(w, y);
+          ctx.stroke();
+        }
+
+        function plot(arr, color, maxVal) {
+          if (arr.length < 2) return;
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          for (var idx = 0; idx < arr.length; idx++) {
+            var val = arr[idx];
+            var x = (idx / Math.max(arr.length - 1, 1)) * (w - 16) + 8;
+            var clamped = Math.max(0, Math.min(maxVal, val));
+            var py = h - 10 - (clamped / maxVal) * (h - 24);
+            if (idx === 0) ctx.moveTo(x, py);
+            else ctx.lineTo(x, py);
+          }
+          ctx.stroke();
+        }
+
+        plot(history.et, '#38bdf8', 280);
+        plot(history.bt, '#f59e0b', 280);
+        plot(history.ror, '#a78bfa', 35);
+      }
+
+      function applyTelemetry(payload) {
+        if (!payload) return;
+        var prevBt = lastVal(history.bt);
+        var prevEt = lastVal(history.et);
+        var bt = Number(payload.bt !== undefined ? payload.bt : (prevBt !== undefined ? prevBt : 0));
+        var et = Number(payload.et !== undefined ? payload.et : (prevEt !== undefined ? prevEt : 0));
+        var ror = payload.ror !== undefined
+          ? Number(payload.ror)
+          : (prevBt !== undefined && roastRunning ? (bt - prevBt) * 12 : 0);
+
+        var elBt = document.getElementById('valBt');
+        var elEt = document.getElementById('valEt');
+        var elRor = document.getElementById('valRor');
+        if (elBt) elBt.textContent = bt.toFixed(1) + ' °C';
+        if (elEt) elEt.textContent = et.toFixed(1) + ' °C';
+        if (elRor) elRor.textContent = ror.toFixed(1);
+
+        history.bt.push(bt);
+        history.et.push(et);
+        history.ror.push(ror);
+        if (history.bt.length > 120) {
+          history.bt.shift();
+          history.et.shift();
+          history.ror.shift();
+        }
+        drawChart();
+      }
+
+      function sendCmd(cmd) {
+        logMsg('CMD -> ' + cmd);
+        if (!window.DimorBLE || typeof window.DimorBLE.sendCommand !== 'function') {
+          return Promise.resolve();
+        }
+        return Promise.resolve()
+          .then(function () { return window.DimorBLE.sendCommand(cmd); })
+          .catch(function (err) {
+            logMsg('Gagal kirim ' + cmd + ': ' + (err && err.message ? err.message : err));
+          });
+      }
+
+      var btnConnect = document.getElementById('btnConnect');
+      if (btnConnect) {
+        btnConnect.addEventListener('click', function () {
+          logMsg('Memulai koneksi BLE...');
+          if (!window.DimorBLE || typeof window.DimorBLE.connect !== 'function') {
+            logMsg('window.DimorBLE.connect tidak ditemukan di ble.js.');
+            return;
+          }
+          Promise.resolve()
+            .then(function () {
+              return window.DimorBLE.connect(function (payload) { applyTelemetry(payload); });
+            })
+            .then(function () {
+              if (statusEl) {
+                statusEl.textContent = 'BLE: Terhubung';
+                statusEl.classList.add('ok');
+              }
+            })
+            .catch(function (err) {
+              logMsg('Error BLE: ' + (err && err.message ? err.message : err));
+            });
+        });
+      }
+
+      var btnDisconnect = document.getElementById('btnDisconnect');
+      if (btnDisconnect) {
+        btnDisconnect.addEventListener('click', function () {
+          var p = (window.DimorBLE && typeof window.DimorBLE.disconnect === 'function')
+            ? Promise.resolve().then(function () { return window.DimorBLE.disconnect(); })
+            : Promise.resolve();
+          p.then(function () {
+            if (statusEl) {
+              statusEl.textContent = 'BLE: Terputus';
+              statusEl.classList.remove('ok');
+            }
+            logMsg('Koneksi BLE diputus.');
+          });
+        });
+      }
+
+      var btnSim = document.getElementById('btnSim');
+      if (btnSim) {
+        btnSim.addEventListener('click', function () {
+          if (simTimer) {
+            clearInterval(simTimer);
+            simTimer = null;
+            logMsg('Demo kurva dihentikan.');
+            return;
+          }
+          var tBt = 165, tEt = 190;
+          roastRunning = true;
+          logMsg('Demo kurva aktif (simulasi lokal).');
+          simTimer = setInterval(function () {
+            seconds += 1;
+            var elTimer = document.getElementById('valTimer');
+            if (elTimer) elTimer.textContent = formatTime(seconds);
+            tBt += (relayState.HEAT ? 0.65 : -0.35) + (Math.random() - 0.5) * 0.25;
+            tEt += (relayState.HEAT ? 0.8 : -0.45) + (Math.random() - 0.5) * 0.3;
+            applyTelemetry({ bt: tBt, et: tEt });
+          }, 1000);
+        });
+      }
+
+      var btnStart = document.getElementById('btnStartRoast');
+      if (btnStart) {
+        btnStart.addEventListener('click', function () {
+          roastRunning = true;
+          sendCmd('ROAST_START');
+        });
+      }
+
+      var btnDrop = document.getElementById('btnDropRoast');
+      if (btnDrop) {
+        btnDrop.addEventListener('click', function () {
+          roastRunning = false;
+          seconds = 0;
+          var elTimer = document.getElementById('valTimer');
+          if (elTimer) elTimer.textContent = '00:00';
+          sendCmd('ROAST_DROP');
+        });
+      }
+
+      var btnSetSp = document.getElementById('btnSetSp');
+      if (btnSetSp) {
+        btnSetSp.addEventListener('click', function () {
+          var spInput = document.getElementById('spInput');
+          var sp = spInput ? spInput.value : '205';
+          sendCmd('SET_SP:' + sp);
+        });
+      }
+
+      var relayButtons = document.querySelectorAll('.relay-btn');
+      for (var i = 0; i < relayButtons.length; i++) {
+        (function (btn) {
+          btn.addEventListener('click', function () {
+            var key = btn.getAttribute('data-relay');
+            relayState[key] = !relayState[key];
+            var labelMap = { HEAT: 'Heater', COOL: 'Cooling', DRUM: 'Drum', EXHAUST: 'Exhaust' };
+            btn.textContent = labelMap[key] + ': ' + (relayState[key] ? 'ON' : 'OFF');
+            if (relayState[key]) btn.classList.add('on');
+            else btn.classList.remove('on');
+            sendCmd(key + '_' + (relayState[key] ? 'ON' : 'OFF'));
+          });
+        })(relayButtons[i]);
+      }
+
+      try {
+        drawChart();
+      } catch (e) {
+        logMsg('Chart init error: ' + (e && e.message ? e.message : e));
+      }
+      logMsg(window.DimorBLE ? 'ble.js siap.' : 'Peringatan: window.DimorBLE belum termuat.');
+    })();
+  </script>
+</body>
+</html>
