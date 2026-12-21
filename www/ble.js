@@ -1,9 +1,9 @@
 // Konfigurasi UUID BLE ESP32 (sesuaikan dengan firmware ESP32 Anda)
-export const DIMOR_BLE = {
+const DIMOR_BLE = {
   serviceUuid: '6e400001-b5a3-f393-e0a9-e50e24dcca9e',
-  txCharUuid:  '6e400002-b5a3-f393-e0a9-e50e24dcca9e', // HP -> ESP32 (write)
-  rxCharUuid:  '6e400003-b5a3-f393-e0a9-e50e24dcca9e', // ESP32 -> HP (notify)
-  namePrefix:  'DIMOR'
+  txCharUuid: '6e400002-b5a3-f393-e0a9-e50e24dcca9e', // HP -> ESP32 (Write)
+  rxCharUuid: '6e400003-b5a3-f393-e0a9-e50e24dcca9e', // ESP32 -> HP (Notify)
+  namePrefix: 'DIMOR'
 };
 
 function getBlePlugin() {
@@ -17,18 +17,22 @@ function getBlePlugin() {
 function textToBase64(str) {
   const bytes = new TextEncoder().encode(str);
   let bin = '';
-  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  for (let i = 0; i < bytes.length; i++) {
+    bin += String.fromCharCode(bytes[i]);
+  }
   return btoa(bin);
 }
 
 function base64ToText(b64) {
   const bin = atob(b64);
   const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  for (let i = 0; i < bin.length; i++) {
+    bytes[i] = bin.charCodeAt(i);
+  }
   return new TextDecoder().decode(bytes);
 }
 
-export class DimorBleClient {
+class DimorBleClient {
   constructor(onTelemetry, onStatus) {
     this.onTelemetry = onTelemetry || (() => {});
     this.onStatus = onStatus || (() => {});
@@ -39,7 +43,7 @@ export class DimorBleClient {
   async init() {
     const ble = getBlePlugin();
     if (!ble) {
-      this.onStatus('MODE SIMULASI (Plugin BLE tidak tersedia di browser)');
+      this.onStatus('MODE SIMULASI (Plugin BLE tidak tersedia)');
       return false;
     }
     await ble.initialize({ androidNeverForLocation: true });
@@ -52,7 +56,8 @@ export class DimorBleClient {
     if (!ble) {
       this.connected = true;
       this.onStatus('TERHUBUNG (Simulasi)');
-      return;
+      this.onTelemetry({ bt: 185.0, et: 202.4 });
+      return true;
     }
 
     this.onStatus('Memindai ESP32...');
@@ -61,7 +66,7 @@ export class DimorBleClient {
     await ble.requestLEScan(
       { services: [], allowDuplicates: false },
       (res) => {
-        const name = res.device?.name || res.localName || '';
+        const name = (res.device && res.device.name) || res.localName || '';
         if (!foundDevice && name.toUpperCase().includes(DIMOR_BLE.namePrefix)) {
           foundDevice = res.device;
           if (onDiscovered) onDiscovered(res.device);
@@ -69,12 +74,12 @@ export class DimorBleClient {
       }
     );
 
-    // Tunggu maksimal 6 detik untuk menemukan perangkat
-    await new Promise((r) => setTimeout(r, 6000));
-    await ble.stopLEScan();
+    await new Promise((r) => setTimeout(r, 5000));
+    try {
+      await ble.stopLEScan();
+    } catch (_) {}
 
     if (!foundDevice) {
-      // Fallback ke picker bawaan Android BLE
       foundDevice = await ble.requestDevice({
         optionalServices: [DIMOR_BLE.serviceUuid]
       });
@@ -83,42 +88,47 @@ export class DimorBleClient {
     this.deviceId = foundDevice.deviceId;
     await ble.connect({
       deviceId: this.deviceId,
-      onDisconnect: () => {
-        this.connected = false;
-        this.onStatus('Terputus dari ESP32');
-      }
+      onDisconnect: () => this.onDisconnect()
     });
+
+    await ble.startNotifications(
+      {
+        deviceId: this.deviceId,
+        service: DIMOR_BLE.serviceUuid,
+        characteristic: DIMOR_BLE.rxCharUuid
+      },
+      (result) => {
+        if (!result || !result.value) return;
+        const raw = base64ToText(result.value).trim();
+        try {
+          const data = JSON.parse(raw);
+          this.onTelemetry(data);
+        } catch (_) {
+          this.onStatus('RX: ' + raw);
+        }
+      }
+    );
 
     this.connected = true;
-    this.onStatus(`Terhubung: ${foundDevice.name || this.deviceId}`);
-
-    await ble.startNotifications({
-      deviceId: this.deviceId,
-      serviceUuid: DIMOR_BLE.serviceUuid,
-      characteristicUuid: DIMOR_BLE.rxCharUuid
-    });
-
-    ble.addListener(`${this.deviceId}|${DIMOR_BLE.rxCharUuid}`.toLowerCase(), (ev) => {
-      try {
-        const raw = base64ToText(ev.value || '');
-        const data = JSON.parse(raw);
-        this.onTelemetry(data);
-      } catch (_) {
-        // Abaikan paket parsial/non-JSON
-      }
-    });
+    this.onStatus('Terhubung (' + (foundDevice.name || this.deviceId) + ')');
+    return true;
   }
 
-  async sendCommand(payload) {
-    const line = JSON.stringify(payload) + '\n';
-    const ble = getBlePlugin();
-    if (!ble || !this.deviceId || !this.connected) return false;
+  onDisconnect() {
+    this.connected = false;
+    this.onStatus('Terputus');
+  }
 
+  async sendCommand(cmd) {
+    const ble = getBlePlugin();
+    if (!ble || !this.deviceId || !this.connected) {
+      return false;
+    }
     await ble.write({
       deviceId: this.deviceId,
-      serviceUuid: DIMOR_BLE.serviceUuid,
-      characteristicUuid: DIMOR_BLE.txCharUuid,
-      value: textToBase64(line)
+      service: DIMOR_BLE.serviceUuid,
+      characteristic: DIMOR_BLE.txCharUuid,
+      value: textToBase64(String(cmd) + '\n')
     });
     return true;
   }
@@ -126,9 +136,52 @@ export class DimorBleClient {
   async disconnect() {
     const ble = getBlePlugin();
     if (ble && this.deviceId) {
-      await ble.disconnect({ deviceId: this.deviceId });
+      try {
+        await ble.disconnect({ deviceId: this.deviceId });
+      } catch (_) {}
     }
-    this.connected = false;
-    this.onStatus('Terputus');
+    this.onDisconnect();
   }
 }
+
+let __dimorClient = null;
+
+window.DimorBLE = {
+  async connect(onTelemetry) {
+    if (!__dimorClient) {
+      __dimorClient = new DimorBleClient(
+        (payload) => {
+          if (typeof onTelemetry === 'function') onTelemetry(payload);
+        },
+        (statusText) => {
+          const el = document.getElementById('bleStatus');
+          const logBox = document.getElementById('logBox');
+          if (el) {
+            el.textContent = 'BLE: ' + statusText;
+            if (statusText.toLowerCase().includes('terhubung')) {
+              el.classList.add('ok');
+            } else {
+              el.classList.remove('ok');
+            }
+          }
+          if (logBox) {
+            logBox.textContent = '[BLE] ' + statusText + '\n' + logBox.textContent;
+          }
+        }
+      );
+      await __dimorClient.init();
+    }
+    return await __dimorClient.connect();
+  },
+  async sendCommand(cmd) {
+    if (!__dimorClient || typeof __dimorClient.sendCommand !== 'function') {
+      throw new Error('BLE belum terhubung.');
+    }
+    return await __dimorClient.sendCommand(cmd);
+  },
+  async disconnect() {
+    if (__dimorClient) {
+      await __dimorClient.disconnect();
+    }
+  }
+};
