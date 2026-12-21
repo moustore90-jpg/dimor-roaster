@@ -4,19 +4,20 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#070a0f" />
-  <title>DIMOR ROASTER SCOOP — PRO HMI</title>
+  <title>DIMOR ROAST AI</title>
   <style>
     :root {
       --bg: #070a0f;
       --panel: #101620;
       --panel-2: #161f2c;
-      --border: #222e40;
+      --border: #233044;
       --text: #eef3f8;
       --muted: #7f92ad;
       --bt: #f59e0b;
       --et: #38bdf8;
       --ror: #a78bfa;
       --ok: #22c55e;
+      --warn: #eab308;
       --danger: #ef4444;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -24,282 +25,232 @@
       margin: 0; padding: 0;
       width: 100%; height: 100%;
       overflow: hidden;
-      background: var(--bg);
-      color: var(--text);
+      background: var(--bg); color: var(--text);
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       touch-action: manipulation;
     }
-    .cockpit {
-      position: fixed;
-      inset: 0;
-      display: grid;
-      grid-template-rows: 38px minmax(0, 1fr) 44px;
-      width: 100vw;
-      height: 100dvh;
-      height: 100vh;
-      padding: 4px;
-      gap: 4px;
+    .app {
+      position: fixed; inset: 0;
+      width: 100vw; height: 100dvh; height: 100vh;
+      padding: 4px; gap: 4px;
+      display: grid; grid-template-rows: 38px minmax(0, 1fr) 44px;
       background: var(--bg);
     }
-
-    /* TOP BAR */
     .topbar {
       position: relative; z-index: 20;
-      display: flex; align-items: center; justify-content: space-between;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
       background: var(--panel); border: 1px solid var(--border);
-      border-radius: 8px; padding: 0 8px; gap: 6px;
+      border-radius: 8px; padding: 0 8px;
     }
     .brand { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
-    .brand h1 { margin: 0; font-size: 12px; letter-spacing: 0.4px; }
-    .badge {
+    .brand h1 { margin: 0; font-size: 12.5px; letter-spacing: 0.6px; }
+    .pill {
       font-size: 9px; font-weight: 700; padding: 2px 6px; border-radius: 999px;
-      background: var(--panel-2); border: 1px solid var(--border); color: var(--muted);
+      border: 1px solid var(--border); background: var(--panel-2); color: var(--muted);
     }
-    .badge.ok { color: var(--ok); border-color: rgba(34,197,94,.45); }
-    .badge.auto { color: #fde047; border-color: rgba(234,179,8,.45); }
-    .alert-inline {
-      flex: 1; text-align: center; font-size: 10px; font-weight: 600;
-      color: #fde047; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    .pill.ok { color: var(--ok); border-color: rgba(34,197,94,.5); }
+    .pill.auto { color: #fde047; border-color: rgba(234,179,8,.5); }
+    .status-line {
+      flex: 1; text-align: center; font-size: 10px; font-weight: 600; color: #fde047;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    .top-actions { display: flex; gap: 4px; }
+    .top-btns { display: flex; gap: 4px; }
 
-    /* MAIN GRID */
     .main {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 235px;
-      gap: 4px;
-      min-height: 0;
-      overflow: hidden;
+      display: grid; grid-template-columns: minmax(0, 1fr) 248px;
+      gap: 4px; min-height: 0; overflow: hidden;
     }
-    @media (max-width: 740px) {
-      .main { grid-template-columns: minmax(0, 1fr) 205px; }
+    .left {
+      display: grid; grid-template-rows: 46px minmax(0, 1fr) 26px;
+      gap: 4px; min-height: 0; overflow: hidden;
     }
+    .metrics { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+    .m {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 7px;
+      padding: 2px 6px; display: flex; flex-direction: column; justify-content: center; min-width: 0;
+    }
+    .m small { font-size: 7.5px; color: var(--muted); white-space: nowrap; overflow: hidden; }
+    .m strong { font-size: 14px; line-height: 1.1; white-space: nowrap; }
+    .c-bt { color: var(--bt); } .c-et { color: var(--et); } .c-ror { color: var(--ror); } .c-ok { color: var(--ok); }
 
-    /* LEFT: METRICS + CHART */
-    .stage {
-      display: grid;
-      grid-template-rows: 48px minmax(0, 1fr);
-      gap: 4px;
-      min-height: 0;
-      overflow: hidden;
-    }
-    .metrics {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 4px;
-    }
-    .m-card {
-      background: var(--panel); border: 1px solid var(--border);
-      border-radius: 8px; padding: 3px 7px;
-      display: flex; flex-direction: column; justify-content: center;
-      min-width: 0;
-    }
-    .m-card small { font-size: 8px; color: var(--muted); white-space: nowrap; overflow: hidden; }
-    .m-card strong { font-size: 16px; line-height: 1.1; margin-top: 1px; white-space: nowrap; }
-    .c-bt { color: var(--bt); }
-    .c-et { color: var(--et); }
-    .c-ror { color: var(--ror); }
-    .c-ok { color: var(--ok); }
-
-    .chart-wrap {
-      background: var(--panel); border: 1px solid var(--border);
-      border-radius: 8px; padding: 4px;
-      min-height: 0; display: flex; flex-direction: column;
-      overflow: hidden;
+    .chart-box {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+      padding: 4px; min-height: 0; display: flex; overflow: hidden;
     }
     canvas {
-      width: 100%; height: 100%;
-      flex: 1; min-height: 0;
-      display: block; background: #06090e;
-      border-radius: 6px; border: 1px solid #182231;
+      width: 100%; height: 100%; display: block;
+      background: #06090e; border-radius: 6px; border: 1px solid #182231;
     }
-    .phase-strip {
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
-      margin-top: 4px; flex-shrink: 0;
-    }
+    .phases { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
     .ph {
-      background: var(--panel-2); border: 1px solid var(--border);
-      border-radius: 5px; padding: 2px 5px;
-      display: flex; justify-content: space-between; align-items: center;
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 6px;
+      padding: 0 6px; display: flex; align-items: center; justify-content: space-between;
       font-size: 9px; color: var(--muted);
     }
-    .ph.done { border-color: rgba(34,197,94,.5); color: #86efac; }
-    .ph strong { font-size: 9px; color: var(--text); }
+    .ph.done { border-color: rgba(34,197,94,.55); color: #86efac; }
+    .ph strong { color: var(--text); font-size: 9px; }
 
-    /* RIGHT SIDEBAR (COMPACT, ANTI-OVERFLOW) */
-    .sidebar {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      min-height: 0;
-      overflow-y: auto; /* aman di layar pendek tanpa menutupi dock */
-      -webkit-overflow-scrolling: touch;
-      position: relative;
-      z-index: 10;
+    .right {
+      display: flex; flex-direction: column; gap: 4px;
+      min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
+      position: relative; z-index: 10;
     }
-    .side-card {
-      background: var(--panel); border: 1px solid var(--border);
-      border-radius: 8px; padding: 5px 6px;
-      flex-shrink: 0;
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+      padding: 5px 6px; flex-shrink: 0;
     }
-    .side-title {
-      font-size: 9px; font-weight: 700; color: var(--muted);
-      letter-spacing: 0.4px; margin-bottom: 4px;
+    .card-h {
       display: flex; justify-content: space-between; align-items: center;
+      font-size: 8.5px; font-weight: 700; color: var(--muted); margin-bottom: 4px;
     }
     .relays { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
     .r-btn {
-      padding: 6px 4px; border-radius: 6px; border: 1px solid var(--border);
-      background: var(--panel-2); color: var(--muted);
-      font-size: 10px; font-weight: 700; cursor: pointer; text-align: center;
+      padding: 5px 4px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--panel-2); color: var(--muted); font-size: 9.5px; font-weight: 700;
+      cursor: pointer; text-align: center;
     }
     .r-btn.on { background: rgba(245,158,11,.2); border-color: var(--bt); color: var(--bt); }
 
-    .slider-row { margin-bottom: 4px; }
-    .slider-row:last-child { margin-bottom: 0; }
-    .slider-lbl {
-      display: flex; justify-content: space-between;
-      font-size: 9px; color: var(--muted); margin-bottom: 1px;
-    }
-    input[type="range"] { width: 100%; height: 14px; accent-color: var(--bt); margin: 0; }
+    .sl { margin-bottom: 3px; }
+    .sl:last-child { margin-bottom: 0; }
+    .sl-top { display: flex; justify-content: space-between; font-size: 8.5px; color: var(--muted); }
+    input[type="range"] { width: 100%; height: 13px; accent-color: var(--bt); margin: 0; }
 
-    .cfg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
-    .cfg-item { display: flex; flex-direction: column; gap: 1px; }
-    .cfg-item label { color: var(--muted); font-size: 8px; }
-    .cfg-item input, .cfg-item select {
-      width: 100%; padding: 3px 4px; border-radius: 5px;
-      border: 1px solid var(--border); background: var(--panel-2);
-      color: var(--text); font-size: 10px;
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+    .fld { display: flex; flex-direction: column; gap: 1px; }
+    .fld label { font-size: 8px; color: var(--muted); }
+    .fld input, .fld select {
+      width: 100%; padding: 2px 4px; border-radius: 5px;
+      border: 1px solid var(--border); background: var(--panel-2); color: var(--text); font-size: 9.5px;
     }
 
-    /* BOTTOM DOCK */
     .dock {
       position: relative; z-index: 25;
-      display: flex; align-items: center; justify-content: space-between;
-      background: var(--panel); border: 1px solid var(--border);
-      border-radius: 8px; padding: 0 8px; gap: 6px;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 0 8px;
     }
-    .dock-group { display: flex; align-items: center; gap: 5px; }
+    .dock-g { display: flex; align-items: center; gap: 4px; }
     button {
-      position: relative; z-index: 30;
-      pointer-events: auto;
-      padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border);
-      background: var(--panel-2); color: var(--text);
-      font-size: 10.5px; font-weight: 700; cursor: pointer; white-space: nowrap;
+      position: relative; z-index: 30; pointer-events: auto;
+      padding: 5px 9px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--panel-2); color: var(--text); font-size: 10px; font-weight: 700;
+      cursor: pointer; white-space: nowrap;
     }
-    button:active { opacity: 0.75; transform: scale(0.98); }
+    button:active { transform: scale(0.98); opacity: 0.8; }
     button.primary { background: var(--bt); color: #111; border-color: var(--bt); }
-    button.success { background: rgba(34,197,94,.2); border-color: var(--ok); color: #86efac; }
-    button.danger { background: rgba(239,68,68,.2); border-color: var(--danger); color: #fca5a5; }
-    button.sm { padding: 4px 7px; font-size: 9.5px; }
+    button.success { background: rgba(34,197,94,.22); border-color: var(--ok); color: #86efac; }
+    button.danger { background: rgba(239,68,68,.22); border-color: var(--danger); color: #fca5a5; }
+    button.sm { padding: 3px 6px; font-size: 9px; }
   </style>
 </head>
 <body>
-  <div class="cockpit">
-    <!-- TOP BAR -->
+  <div class="app">
     <div class="topbar">
       <div class="brand">
-        <h1>DIMOR SCOOP PRO</h1>
-        <span id="bleBadge" class="badge">BLE: OFF</span>
-        <span id="modeBadge" class="badge auto">AUTO</span>
+        <h1>DIMOR ROAST AI</h1>
+        <span id="blePill" class="pill">BLE: OFF</span>
+        <button id="btnMode" class="pill auto" type="button">MODE: OTOMATIS</button>
       </div>
-      <div id="alertInline" class="alert-inline">Siap — Hubungkan ESP32 atau tekan Demo Auto</div>
-      <div class="top-actions">
+      <div id="statusLine" class="status-line">Siap — Jalankan Preheat (2-4x) atau Auto Follow</div>
+      <div class="top-btns">
         <button id="btnConnect" class="primary sm" type="button">Hubungkan</button>
         <button id="btnDisconnect" class="sm" type="button">Putus</button>
-        <button id="btnSim" class="sm" type="button">Demo Auto</button>
+        <button id="btnDemo" class="sm" type="button">Demo AI</button>
       </div>
     </div>
 
-    <!-- MAIN WORKSPACE -->
     <div class="main">
-      <!-- LEFT -->
-      <div class="stage">
+      <div class="left">
         <div class="metrics">
-          <div class="m-card"><small>BEAN (BT)</small><strong id="valBt" class="c-bt">--.-°</strong></div>
-          <div class="m-card"><small>ENV (ET)</small><strong id="valEt" class="c-et">--.-°</strong></div>
-          <div class="m-card"><small>ROR (°/m)</small><strong id="valRor" class="c-ror">--.-</strong></div>
-          <div class="m-card"><small>TIMER / DTR</small><strong id="valTimer">00:00</strong></div>
-          <div class="m-card"><small>STATUS</small><strong id="valAuto" class="c-ok" style="font-size:13px;">IDLE</strong></div>
+          <div class="m"><small>BT</small><strong id="valBt" class="c-bt">--.-°</strong></div>
+          <div class="m"><small>ET</small><strong id="valEt" class="c-et">--.-°</strong></div>
+          <div class="m"><small>ROR</small><strong id="valRor" class="c-ror">--.-</strong></div>
+          <div class="m"><small>TIMER</small><strong id="valTimer">00:00</strong></div>
+          <div class="m"><small>DTR</small><strong id="valDtr">0%</strong></div>
+          <div class="m"><small>FASE</small><strong id="valStage" class="c-ok" style="font-size:11px;">IDLE</strong></div>
         </div>
 
-        <div class="chart-wrap">
-          <canvas id="chart" width="900" height="300"></canvas>
-          <div class="phase-strip">
-            <div id="phTP" class="ph"><span>TP</span><strong>--:--</strong></div>
-            <div id="phDRY" class="ph"><span>DRY END</span><strong>--:--</strong></div>
-            <div id="phMAILLARD" class="ph"><span>MAILLARD</span><strong>--:--</strong></div>
-            <div id="phFC" class="ph"><span>1ST CRACK</span><strong>--:--</strong></div>
-          </div>
+        <div class="chart-box">
+          <canvas id="chart" width="920" height="320"></canvas>
+        </div>
+
+        <div class="phases">
+          <div id="phTP" class="ph"><span>TP</span><strong>--:--</strong></div>
+          <div id="phDE" class="ph"><span>DE</span><strong>--:--</strong></div>
+          <div id="phMA" class="ph"><span>MAILLARD</span><strong>--:--</strong></div>
+          <div id="phFC" class="ph"><span>FC</span><strong>--:--</strong></div>
         </div>
       </div>
 
-      <!-- RIGHT SIDEBAR -->
-      <div class="sidebar">
-        <div class="side-card">
-          <div class="side-title"><span>4-CHANNEL RELAY</span><span id="relayMini" style="color:var(--bt);">0 ON</span></div>
+      <div class="right">
+        <div class="card">
+          <div class="card-h"><span>4-CHANNEL RELAY</span><span id="relayCount" style="color:var(--bt);">0 ON</span></div>
           <div class="relays">
             <button class="r-btn" data-relay="HEAT" type="button">BURNER</button>
-            <button class="r-btn" data-relay="COOL" type="button">COOLING</button>
+            <button class="r-btn" data-relay="COOL" type="button">COOL/AGIT</button>
             <button class="r-btn" data-relay="DRUM" type="button">DRUM</button>
             <button class="r-btn" data-relay="EXHAUST" type="button">EXHAUST</button>
           </div>
         </div>
 
-        <div class="side-card">
-          <div class="side-title"><span>POWER &amp; AIRFLOW</span></div>
-          <div class="slider-row">
-            <div class="slider-lbl"><span>Burner Power</span><strong id="lblGas">75%</strong></div>
-            <input id="rngGas" type="range" min="0" max="100" value="75" />
+        <div class="card">
+          <div class="card-h"><span>API &amp; AIRFLOW</span></div>
+          <div class="sl">
+            <div class="sl-top"><span>Burner / Gas</span><strong id="lblGas">70%</strong></div>
+            <input id="rngGas" type="range" min="0" max="100" value="70" />
           </div>
-          <div class="slider-row">
-            <div class="slider-lbl"><span>Airflow / Exhaust</span><strong id="lblAir">50%</strong></div>
+          <div class="sl">
+            <div class="sl-top"><span>Airflow / Exhaust</span><strong id="lblAir">50%</strong></div>
             <input id="rngAir" type="range" min="0" max="100" value="50" />
           </div>
         </div>
 
-        <div class="side-card">
-          <div class="side-title">
-            <span>AUTO PROFILE</span>
-            <label style="font-weight:600;color:var(--text);font-size:8px;"><input id="chkAutoDrop" type="checkbox" checked /> Auto Drop</label>
-          </div>
-          <div class="cfg-grid">
-            <div class="cfg-item">
-              <label>Siklus Charge</label>
+        <div class="card">
+          <div class="card-h"><span>PREHEAT (2-4x)</span><span id="preInfo">-</span></div>
+          <div class="grid2">
+            <div class="fld">
+              <label>Siklus Drum</label>
               <select id="selCycles">
-                <option value="1">1x</option>
-                <option value="2">2x</option>
-                <option value="3" selected>3x</option>
+                <option value="2" selected>2x</option>
+                <option value="3">3x</option>
                 <option value="4">4x</option>
               </select>
             </div>
-            <div class="cfg-item">
-              <label>Charge (°C)</label>
-              <input id="inpCharge" type="number" value="195" min="100" max="240" />
+            <div class="fld">
+              <label>Target Charge °C</label>
+              <input id="inpCharge" type="number" value="195" min="120" max="240" />
             </div>
-            <div class="cfg-item">
-              <label>Auto Drop (°C)</label>
-              <input id="inpDrop" type="number" value="206" min="150" max="245" />
-            </div>
-            <div class="cfg-item">
-              <label>Profil</label>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-h">
+            <span>AUTO FOLLOW LOG</span>
+            <label style="color:var(--text);font-size:8px;"><input id="chkFollow" type="checkbox" checked /> Follow</label>
+          </div>
+          <div class="grid2">
+            <div class="fld">
+              <label>Profil Tersimpan</label>
               <select id="selProfile"></select>
+            </div>
+            <div class="fld">
+              <label>Auto Drop °C</label>
+              <input id="inpDrop" type="number" value="206" min="150" max="245" />
             </div>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- BOTTOM DOCK -->
     <div class="dock">
-      <div class="dock-group">
-        <button id="btnAutoCharge" class="success" type="button">Auto Charge</button>
-        <button id="btnStartRoast" class="primary" type="button">Mulai Roast</button>
-        <button id="btnDrop" class="danger" type="button">Drop &amp; Off Burner</button>
+      <div class="dock-g">
+        <button id="btnPreheat" class="success" type="button">Preheat 2-4x</button>
+        <button id="btnCharge" class="primary" type="button">Charge / Mulai</button>
+        <button id="btnDrop" class="danger" type="button">Drop &amp; Cool</button>
       </div>
-      <div class="dock-group">
-        <button id="btnSave" type="button">Simpan Profil</button>
-        <button id="btnCsv" type="button">Export CSV</button>
+      <div class="dock-g">
+        <button id="btnSaveLog" type="button">Simpan Log</button>
+        <button id="btnCsv" type="button">CSV</button>
       </div>
     </div>
   </div>
@@ -307,72 +258,142 @@
   <script src="./ble.js"></script>
   <script>
     (function () {
-      var STORE = 'dimor_pro_profiles_v1';
-      var bleBadge = document.getElementById('bleBadge');
-      var alertInline = document.getElementById('alertInline');
+      var STORE = 'dimor_roast_ai_logs_v1';
+      var isAuto = true;
+      var stage = 'IDLE'; // IDLE | PREHEAT | CHARGE_READY | ROASTING | DROPPED
+      var relays = { HEAT: false, COOL: false, DRUM: false, EXHAUST: false };
+      var hist = { bt: [], et: [], ror: [], t: [] };
+      var sec = 0, fcSec = null, minBt = null, dropped = false;
+      var phases = { TP: null, DE: null, MA: null, FC: null };
+      var preTimer = null, preCycle = 0, preTotal = 2, preLeft = 0;
+      var simTimer = null;
+
+      var statusLine = document.getElementById('statusLine');
+      var blePill = document.getElementById('blePill');
       var canvas = document.getElementById('chart');
       var ctx = canvas && canvas.getContext ? canvas.getContext('2d') : null;
 
-      var hist = { bt: [], et: [], ror: [], t: [] };
-      var relays = { HEAT: false, COOL: false, DRUM: false, EXHAUST: false };
-      var running = false;
-      var dropped = false;
-      var sec = 0;
-      var fcSec = null;
-      var simTimer = null;
-      var preTimer = null;
-      var preCycle = 0;
-      var preTotal = 3;
-      var preLeft = 0;
-      var minBt = null;
-      var phases = { TP: null, DRY: null, MAILLARD: null, FC: null };
-
-      function alertUser(msg) {
-        if (alertInline) alertInline.textContent = msg;
-        try { if (navigator.vibrate) navigator.vibrate([100, 50, 100]); } catch (e) {}
+      function setStatus(msg) {
+        if (statusLine) statusLine.textContent = msg;
+        try { if (navigator.vibrate) navigator.vibrate([80, 40, 80]); } catch (e) {}
       }
-
       function pad2(n) { return (n < 10 ? '0' : '') + n; }
       function fmt(s) { return pad2(Math.floor(s / 60)) + ':' + pad2(s % 60); }
       function last(a) { return a.length ? a[a.length - 1] : undefined; }
 
       function sendCmd(cmd) {
         if (window.DimorBLE && typeof window.DimorBLE.sendCommand === 'function') {
-          Promise.resolve()
-            .then(function () { return window.DimorBLE.sendCommand(cmd); })
-            .catch(function (e) { alertUser('BLE err: ' + (e && e.message ? e.message : e)); });
+          Promise.resolve().then(function () { return window.DimorBLE.sendCommand(cmd); }).catch(function () {});
         }
       }
 
-      function setRelay(key, on) {
-        relays[key] = !!on;
-        var count = 0;
+      function setGas(val) {
+        val = Math.max(0, Math.min(100, Number(val)));
+        document.getElementById('rngGas').value = val;
+        document.getElementById('lblGas').textContent = val + '%';
+        sendCmd('SET_GAS:' + val);
+      }
+      function setAir(val) {
+        val = Math.max(0, Math.min(100, Number(val)));
+        document.getElementById('rngAir').value = val;
+        document.getElementById('lblAir').textContent = val + '%';
+        sendCmd('SET_AIR:' + val);
+      }
+
+      function setRelay(k, on) {
+        relays[k] = !!on;
+        var cnt = 0;
         var btns = document.querySelectorAll('.r-btn');
         for (var i = 0; i < btns.length; i++) {
-          var k = btns[i].getAttribute('data-relay');
-          if (relays[k]) { btns[i].classList.add('on'); count++; }
-          else { btns[i].classList.remove('on'); }
+          var rk = btns[i].getAttribute('data-relay');
+          if (relays[rk]) { btns[i].classList.add('on'); cnt++; }
+          else btns[i].classList.remove('on');
         }
-        var mini = document.getElementById('relayMini');
-        if (mini) mini.textContent = count + ' ON';
-        sendCmd(key + '_' + (relays[key] ? 'ON' : 'OFF'));
+        document.getElementById('relayCount').textContent = cnt + ' ON';
+        sendCmd(k + '_' + (relays[k] ? 'ON' : 'OFF'));
       }
 
-      function draw() {
+      function setStage(s) {
+        stage = s;
+        document.getElementById('valStage').textContent = s;
+      }
+
+      function resetPhases() {
+        phases = { TP: null, DE: null, MA: null, FC: null };
+        minBt = null; fcSec = null;
+        var map = { TP: 'phTP', DE: 'phDE', MA: 'phMA', FC: 'phFC' };
+        for (var k in map) {
+          var el = document.getElementById(map[k]);
+          el.className = 'ph';
+          el.querySelector('strong').textContent = '--:--';
+        }
+        document.getElementById('valDtr').textContent = '0%';
+      }
+
+      function markPhase(k, id, label) {
+        if (phases[k]) return;
+        phases[k] = fmt(sec);
+        var el = document.getElementById(id);
+        el.className = 'ph done';
+        el.querySelector('strong').textContent = phases[k];
+        if (k === 'FC') fcSec = sec;
+        setStatus(label + ' terdeteksi @ ' + phases[k]);
+      }
+
+      function saveRoastLog(reason) {
+        var list = [];
+        try { list = JSON.parse(localStorage.getItem(STORE) || '[]'); } catch (e) { list = []; }
+        var entry = {
+          name: 'Roast ' + new Date().toLocaleTimeString('id-ID'),
+          dropTemp: Number(document.getElementById('inpDrop').value || 206),
+          gas: Number(document.getElementById('rngGas').value || 70),
+          air: Number(document.getElementById('rngAir').value || 50),
+          duration: fmt(sec),
+          phases: phases,
+          reason: reason,
+          points: hist.bt.length
+        };
+        list.unshift(entry);
+        localStorage.setItem(STORE, JSON.stringify(list.slice(0, 20)));
+        renderProfiles();
+      }
+
+      function triggerDrop(reason) {
+        if (dropped) return;
+        dropped = true;
+        setStage('DROPPED');
+        setRelay('HEAT', false); // Auto off Burner
+        setRelay('COOL', true);  // Auto on Cooling/Agitator
+        setGas(0);
+        sendCmd('ROAST_DROP');
+        saveRoastLog(reason);
+        setStatus(reason + ' — Burner OFF, Cooling/Agitator ON, Log tersimpan');
+      }
+
+      function applyAutoFollow(bt) {
+        if (!isAuto || stage !== 'ROASTING') return;
+        var follow = document.getElementById('chkFollow').checked;
+        var targetDrop = Number(document.getElementById('inpDrop').value || 206);
+        if (follow) {
+          if (bt < 150) { setGas(75); setAir(45); }
+          else if (bt < 190) { setGas(55); setAir(60); }
+          else { setGas(30); setAir(75); }
+        }
+        if (bt >= targetDrop) triggerDrop('AUTO DROP ' + bt.toFixed(1) + '°C');
+      }
+
+      function drawChart() {
         if (!ctx || !canvas) return;
         var w = canvas.width, h = canvas.height;
         ctx.clearRect(0, 0, w, h);
-        ctx.strokeStyle = '#182231';
-        ctx.lineWidth = 1;
+        ctx.strokeStyle = '#182231'; ctx.lineWidth = 1;
         for (var i = 0; i <= 5; i++) {
           var y = (h / 5) * i;
           ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
         }
         function plot(arr, col, maxV) {
           if (arr.length < 2) return;
-          ctx.strokeStyle = col;
-          ctx.lineWidth = 2.6;
-          ctx.beginPath();
+          ctx.strokeStyle = col; ctx.lineWidth = 2.6; ctx.beginPath();
           for (var j = 0; j < arr.length; j++) {
             var x = (j / Math.max(arr.length - 1, 1)) * (w - 16) + 8;
             var v = Math.max(0, Math.min(maxV, arr[j]));
@@ -386,207 +407,155 @@
         plot(hist.ror, '#a78bfa', 35);
       }
 
-      function resetPhases() {
-        phases = { TP: null, DRY: null, MAILLARD: null, FC: null };
-        minBt = null; fcSec = null;
-        var ids = ['phTP', 'phDRY', 'phMAILLARD', 'phFC'];
-        for (var i = 0; i < ids.length; i++) {
-          var el = document.getElementById(ids[i]);
-          if (el) {
-            el.className = 'ph';
-            el.querySelector('strong').textContent = '--:--';
-          }
-        }
-      }
-
-      function mark(k, elId, label) {
-        if (phases[k]) return;
-        phases[k] = fmt(sec);
-        var el = document.getElementById(elId);
-        if (el) {
-          el.className = 'ph done';
-          el.querySelector('strong').textContent = phases[k];
-        }
-        if (k === 'FC') fcSec = sec;
-        alertUser(label + ' @ ' + phases[k]);
-      }
-
-      function triggerDrop(reason) {
-        if (dropped) return;
-        dropped = true; running = false;
-        setRelay('HEAT', false);
-        setRelay('COOL', true);
-        sendCmd('ROAST_DROP');
-        document.getElementById('valAuto').textContent = 'DROPPED';
-        alertUser(reason + ' — Burner OFF, Cooling ON');
-      }
-
       function onData(p) {
         if (!p) return;
         var pBt = last(hist.bt);
         var bt = Number(p.bt !== undefined ? p.bt : (pBt !== undefined ? pBt : 0));
         var et = Number(p.et !== undefined ? p.et : (last(hist.et) !== undefined ? last(hist.et) : 0));
-        var ror = p.ror !== undefined ? Number(p.ror) : (pBt !== undefined && running ? (bt - pBt) * 12 : 0);
+        var ror = p.ror !== undefined ? Number(p.ror) : (pBt !== undefined && stage === 'ROASTING' ? (bt - pBt) * 12 : 0);
 
         document.getElementById('valBt').textContent = bt.toFixed(1) + '°';
         document.getElementById('valEt').textContent = et.toFixed(1) + '°';
         document.getElementById('valRor').textContent = ror.toFixed(1);
-
-        var dtrTxt = '';
+        document.getElementById('valTimer').textContent = fmt(sec);
         if (fcSec !== null && sec > fcSec) {
-          dtrTxt = ' | ' + (((sec - fcSec) / sec) * 100).toFixed(0) + '%';
+          document.getElementById('valDtr').textContent = (((sec - fcSec) / sec) * 100).toFixed(0) + '%';
         }
-        document.getElementById('valTimer').textContent = fmt(sec) + dtrTxt;
 
         hist.bt.push(bt); hist.et.push(et); hist.ror.push(ror); hist.t.push(fmt(sec));
-        if (hist.bt.length > 160) { hist.bt.shift(); hist.et.shift(); hist.ror.shift(); hist.t.shift(); }
-        draw();
+        if (hist.bt.length > 180) { hist.bt.shift(); hist.et.shift(); hist.ror.shift(); hist.t.shift(); }
+        drawChart();
 
-        if (running && !dropped) {
+        if (stage === 'ROASTING' && !dropped) {
           if (minBt === null || bt < minBt) minBt = bt;
-          else if (bt - minBt >= 1.5 && sec >= 12) mark('TP', 'phTP', 'Turning Point');
-          if (bt >= 150) mark('DRY', 'phDRY', 'Dry End');
-          if (bt >= 165) mark('MAILLARD', 'phMAILLARD', 'Maillard');
-          if (bt >= 195) mark('FC', 'phFC', 'First Crack');
-
-          if (document.getElementById('chkAutoDrop').checked) {
-            var targetDrop = Number(document.getElementById('inpDrop').value || 206);
-            if (bt >= targetDrop) triggerDrop('AUTO DROP ' + bt.toFixed(1) + '°C');
-          }
+          else if (bt - minBt >= 1.5 && sec >= 10) markPhase('TP', 'phTP', 'TP');
+          if (bt >= 150) markPhase('DE', 'phDE', 'Dry End');
+          if (bt >= 165) markPhase('MA', 'phMA', 'Maillard');
+          if (bt >= 195) markPhase('FC', 'phFC', 'First Crack');
+          applyAutoFollow(bt);
         }
       }
 
-      function stopPre() {
+      // Preheat 2-4 siklus otomatis
+      document.getElementById('btnPreheat').addEventListener('click', function () {
         if (preTimer) { clearInterval(preTimer); preTimer = null; }
-      }
-
-      document.getElementById('btnAutoCharge').addEventListener('click', function () {
-        stopPre();
-        preTotal = Number(document.getElementById('selCycles').value || 3);
-        preCycle = 1; preLeft = 10;
-        setRelay('DRUM', true); setRelay('HEAT', true);
-        alertUser('Auto Charge 1/' + preTotal + ' dimulai');
+        preTotal = Number(document.getElementById('selCycles').value || 2);
+        preCycle = 1; preLeft = 8;
+        setStage('PREHEAT');
+        setRelay('COOL', false); setRelay('DRUM', true); setRelay('EXHAUST', true); setRelay('HEAT', true);
+        setGas(80); setAir(40);
+        setStatus('Preheat drum siklus 1/' + preTotal + ' (Api 80%, Air 40%)');
         preTimer = setInterval(function () {
-          document.getElementById('valAuto').textContent = 'PRE ' + preCycle + '/' + preTotal + ' (' + preLeft + 's)';
+          document.getElementById('preInfo').textContent = preCycle + '/' + preTotal + ' (' + preLeft + 's)';
           if (preLeft > 0) { preLeft--; return; }
           if (preCycle < preTotal) {
-            preCycle++; preLeft = 10;
-            alertUser('Siklus Drum ' + preCycle + '/' + preTotal);
+            preCycle++; preLeft = 8;
+            var g = 80 - (preCycle - 1) * 10;
+            var a = 40 + (preCycle - 1) * 10;
+            setGas(g); setAir(a);
+            setStatus('Preheat siklus ' + preCycle + '/' + preTotal + ' (Api ' + g + '%, Air ' + a + '%)');
           } else {
-            stopPre();
-            document.getElementById('valAuto').textContent = 'READY';
-            alertUser('Charge siap (~' + document.getElementById('inpCharge').value + '°C)');
+            clearInterval(preTimer); preTimer = null;
+            setStage('CHARGE_READY');
+            setGas(45); setAir(55);
+            setStatus('Preheat selesai — Siap CHARGE biji kopi (~' + document.getElementById('inpCharge').value + '°C)');
           }
         }, 1000);
       });
 
-      document.getElementById('btnStartRoast').addEventListener('click', function () {
-        stopPre(); resetPhases();
-        running = true; dropped = false; sec = 0;
-        setRelay('COOL', false); setRelay('DRUM', true); setRelay('HEAT', true);
+      // Fase Charge -> Mulai Roasting
+      document.getElementById('btnCharge').addEventListener('click', function () {
+        if (preTimer) { clearInterval(preTimer); preTimer = null; }
+        resetPhases();
+        hist = { bt: [], et: [], ror: [], t: [] };
+        sec = 0; dropped = false;
+        setStage('ROASTING');
+        setRelay('COOL', false); setRelay('DRUM', true); setRelay('EXHAUST', true); setRelay('HEAT', true);
+        setGas(75); setAir(45);
         sendCmd('ROAST_START');
-        document.getElementById('valAuto').textContent = 'ROASTING';
-        alertUser('Roasting dimulai (Full Auto aktif)');
+        setStatus('CHARGE dicatat — Waktu roasting dimulai');
       });
 
       document.getElementById('btnDrop').addEventListener('click', function () {
-        triggerDrop('Manual Drop');
+        triggerDrop('MANUAL DROP');
       });
 
-      document.getElementById('btnSim').addEventListener('click', function () {
-        if (simTimer) {
-          clearInterval(simTimer); simTimer = null;
-          alertUser('Demo Auto dihentikan');
-          return;
-        }
+      document.getElementById('btnMode').addEventListener('click', function () {
+        isAuto = !isAuto;
+        this.textContent = 'MODE: ' + (isAuto ? 'OTOMATIS' : 'MANUAL');
+        this.className = isAuto ? 'pill auto' : 'pill';
+        setStatus(isAuto ? 'Mode OTOMATIS aktif' : 'Mode MANUAL aktif');
+      });
+
+      document.getElementById('btnDemo').addEventListener('click', function () {
+        if (simTimer) { clearInterval(simTimer); simTimer = null; setStatus('Demo AI dihentikan'); return; }
         resetPhases();
-        var tBt = 148, tEt = 186;
-        running = true; dropped = false; sec = 0;
-        setRelay('DRUM', true); setRelay('HEAT', true);
-        document.getElementById('valAuto').textContent = 'DEMO AUTO';
-        alertUser('Demo Auto berjalan...');
+        var tBt = 148, tEt = 188;
+        sec = 0; dropped = false;
+        setStage('ROASTING'); setRelay('DRUM', true); setRelay('HEAT', true);
+        setStatus('Demo AI berjalan...');
         simTimer = setInterval(function () {
           sec++;
-          tBt += (relays.HEAT ? 1.3 : -0.9) + (Math.random() - 0.4) * 0.25;
+          tBt += (relays.HEAT ? (document.getElementById('rngGas').value / 55) : -1.1) + (Math.random() - 0.4) * 0.25;
           tEt += (relays.HEAT ? 1.2 : -1.0) + (Math.random() - 0.4) * 0.25;
           onData({ bt: tBt, et: tEt });
-        }, 700);
+        }, 650);
       });
 
       document.getElementById('btnConnect').addEventListener('click', function () {
         if (!window.DimorBLE || typeof window.DimorBLE.connect !== 'function') {
-          alertUser('window.DimorBLE tidak ditemukan');
-          return;
+          setStatus('window.DimorBLE tidak ditemukan'); return;
         }
-        alertUser('Memindai ESP32...');
-        Promise.resolve()
-          .then(function () { return window.DimorBLE.connect(onData); })
-          .then(function () {
-            bleBadge.textContent = 'BLE: ON';
-            bleBadge.className = 'badge ok';
-            alertUser('Terhubung ke ESP32');
-          })
-          .catch(function (e) { alertUser('BLE gagal: ' + (e && e.message ? e.message : e)); });
+        setStatus('Menghubungkan ESP32...');
+        Promise.resolve().then(function () { return window.DimorBLE.connect(onData); })
+          .then(function () { blePill.textContent = 'BLE: ON'; blePill.className = 'pill ok'; setStatus('ESP32 terhubung'); })
+          .catch(function (e) { setStatus('BLE gagal: ' + (e && e.message ? e.message : e)); });
       });
 
       document.getElementById('btnDisconnect').addEventListener('click', function () {
-        if (window.DimorBLE && typeof window.DimorBLE.disconnect === 'function') {
-          window.DimorBLE.disconnect();
-        }
-        bleBadge.textContent = 'BLE: OFF';
-        bleBadge.className = 'badge';
-        alertUser('BLE terputus');
+        if (window.DimorBLE && typeof window.DimorBLE.disconnect === 'function') window.DimorBLE.disconnect();
+        blePill.textContent = 'BLE: OFF'; blePill.className = 'pill'; setStatus('BLE terputus');
       });
 
       var rBtns = document.querySelectorAll('.r-btn');
       for (var i = 0; i < rBtns.length; i++) {
-        (function (btn) {
-          btn.addEventListener('click', function () {
-            var k = btn.getAttribute('data-relay');
-            setRelay(k, !relays[k]);
-          });
+        (function (b) {
+          b.addEventListener('click', function () { setRelay(b.getAttribute('data-relay'), !relays[b.getAttribute('data-relay')]); });
         })(rBtns[i]);
       }
 
-      document.getElementById('rngGas').addEventListener('input', function () {
-        document.getElementById('lblGas').textContent = this.value + '%';
-        sendCmd('SET_GAS:' + this.value);
-      });
-      document.getElementById('rngAir').addEventListener('input', function () {
-        document.getElementById('lblAir').textContent = this.value + '%';
-        sendCmd('SET_AIR:' + this.value);
-      });
+      document.getElementById('rngGas').addEventListener('input', function () { setGas(this.value); });
+      document.getElementById('rngAir').addEventListener('input', function () { setAir(this.value); });
 
-      function loadProfiles() {
-        try { return JSON.parse(localStorage.getItem(STORE) || '[]'); } catch (e) { return []; }
-      }
       function renderProfiles() {
         var sel = document.getElementById('selProfile');
-        if (!sel) return;
-        var list = loadProfiles();
-        sel.innerHTML = '<option value="">--</option>';
+        var list = [];
+        try { list = JSON.parse(localStorage.getItem(STORE) || '[]'); } catch (e) { list = []; }
+        sel.innerHTML = '<option value="">-- Log --</option>';
         for (var i = 0; i < list.length; i++) {
           var o = document.createElement('option');
           o.value = String(i);
-          o.textContent = list[i].drop + '°C (' + list[i].dur + ')';
+          o.textContent = list[i].dropTemp + '°C (' + list[i].duration + ')';
           sel.appendChild(o);
         }
       }
+
       document.getElementById('selProfile').addEventListener('change', function () {
-        var list = loadProfiles();
+        var list = [];
+        try { list = JSON.parse(localStorage.getItem(STORE) || '[]'); } catch (e) { list = []; }
         var idx = Number(this.value);
         if (!isNaN(idx) && list[idx]) {
-          document.getElementById('inpDrop').value = list[idx].drop;
-          alertUser('Profil dimuat: Drop ' + list[idx].drop + '°C');
+          document.getElementById('inpDrop').value = list[idx].dropTemp;
+          setGas(list[idx].gas || 70); setAir(list[idx].air || 50);
+          setStatus('Auto Follow memuat: Drop ' + list[idx].dropTemp + '°C');
         }
       });
-      document.getElementById('btnSave').addEventListener('click', function () {
-        var list = loadProfiles();
-        list.unshift({ drop: Number(document.getElementById('inpDrop').value || 206), dur: fmt(sec) });
-        localStorage.setItem(STORE, JSON.stringify(list.slice(0, 15)));
-        renderProfiles();
-        alertUser('Profil tersimpan');
+
+      document.getElementById('btnSaveLog').addEventListener('click', function () {
+        saveRoastLog('MANUAL_SAVE');
+        setStatus('Log roasting disimpan');
       });
+
       document.getElementById('btnCsv').addEventListener('click', function () {
         var rows = ['idx,time,bt,et,ror'];
         for (var i = 0; i < hist.bt.length; i++) {
@@ -595,14 +564,13 @@
         var blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
         var url = URL.createObjectURL(blob);
         var a = document.createElement('a');
-        a.href = url; a.download = 'dimor-roast-' + Date.now() + '.csv';
+        a.href = url; a.download = 'dimor-roast-ai-' + Date.now() + '.csv';
         a.click(); URL.revokeObjectURL(url);
-        alertUser('CSV diekspor');
+        setStatus('CSV diekspor');
       });
 
       renderProfiles();
-      draw();
-      alertUser(window.DimorBLE ? 'Siap — Hubungkan ESP32 atau tekan Demo Auto' : 'Mode lokal — tekan Demo Auto untuk uji');
+      drawChart();
     })();
   </script>
 </body>
